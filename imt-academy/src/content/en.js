@@ -10,7 +10,7 @@ export const en = {
   switchHref: "/ko/",
   cta: "Request Tutoring",
   hoursLabel: "Lessons",
-  hours: "Weekday evenings 6–10 PM ET · Weekends",
+  hours: "Every evening · East Coast from 7 PM · West Coast from 4 PM",
   hero: {
     eyebrow: "1:1 Online Math Tutoring · Licensed U.S. Teacher",
     title: ["Every student improves.", "Some just take longer."],
@@ -108,7 +108,7 @@ export const en = {
     title: "Questions parents ask",
     items: [
       { q: "Are lessons online?", a: "Yes. All lessons are live 1:1 sessions on Zoom with screen sharing, so students anywhere in the U.S. can join from home." },
-      { q: "When are lessons available?", a: "Weekday evenings 6–10 PM Eastern Time, plus weekend mornings and afternoons. We set a regular weekly time once you send the form." },
+      { q: "When are lessons available?", a: "Every day, including weekends, in the evening: from 7 PM Eastern or 4 PM Pacific (one hour later during daylight saving time). We set a regular weekly time once you send the form." },
       { q: "How long is each lesson?", a: "Most lessons are 60 or 90 minutes. For AP and SAT students, 90 minutes usually works best." },
       { q: "How much does tutoring cost?", a: "Lessons are purchased as hour packages, and larger packages bring the hourly rate down. Pricing depends on your student's grade, course, and how often we meet. After I review your student's materials, I'll send a plan with the exact schedule and package options." },
       { q: "How soon will we see results?", a: "It depends on the student and the size of the gap. After I review your student's materials, I'll give you a realistic timeline for your student." },
