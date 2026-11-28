@@ -15,7 +15,7 @@ export const en = {
     eyebrow: "1:1 Online Math Tutoring · Licensed U.S. Teacher",
     title: ["Every student improves.", "Some just take longer."],
     intro: "In 30 years of teaching, every student who stayed with me improved. As a U.S. school math teacher and SAT instructor, I teach school math so students see how it shows up on the SAT — they build the problem-solving skills the test rewards while keeping up in class, and the scores follow. Students I've taught have gone on to Yale, Princeton, Stanford, UC Berkeley, UCLA, USC, and Northeastern.",
-    note: null,
+    note: "It starts with math — and continues through course selection, GPA, and college admissions.",
     imgAlt: "David Cho, math teacher",
   },
   credentials: [
@@ -57,10 +57,20 @@ export const en = {
     title: "Not just another tutor. A licensed teacher who knows school math, the SAT, and students.",
     imgAlt: "David Cho holding lesson notes",
     items: [
+      { title: "Taught to your student's own teacher", text: "The same Algebra course can look very different from one teacher to the next. As a former U.S. public school math teacher, I first learn what your student's teacher covers and whether their tests are harder or easier than the notes — then prepare your student for exactly that." },
       { title: "School math and SAT, taught together", text: "I know how school teachers grade and how SAT questions are built. Students who get help with their school math learn to apply it the way the SAT asks, so SAT prep isn't a separate mountain to climb later." },
-      { title: "Diagnosis before drilling", text: "More worksheets don't fix a missing foundation. I find the real reason a student is stuck, then fix that first." },
       { title: "I know students, not just math", text: "After years of admissions advising and working with many students, I know what's behind a stalled student — fear of failing, burnout, or not seeing the point. I help students want to work, and I plan their math with college in mind." },
       { title: "Ready for English-heavy math", text: "As a licensed English Language Learner teacher (K–12), I can spot when a student is stuck on the wording, not the math — and teach both, so word problems, AP free response, and the SAT stop costing points." },
+    ],
+  },
+  journey: {
+    eyebrow: "More than a math tutor",
+    title: "It starts with math. It goes all the way to college.",
+    text: "GPA is the most important part of a U.S. college application, and it can't be fixed later. Getting one course, one semester right is where everything begins.",
+    steps: [
+      { k: "Now", title: "Math grades first", text: "I teach to your student's own teacher and tests, so the grade in the course they're taking now goes up." },
+      { k: "Every semester", title: "The whole academic picture", text: "A free 30-minute planning conversation each semester: math and English foundations, report cards, and next semester's courses. To judge AP readiness I use my own diagnostic test, grades so far, and time with the student — and I look at how demanding each course and teacher is at your student's school." },
+      { k: "Then", title: "All the way to college", text: "With a strong GPA in place, we plan for the major and colleges your student wants — and put them in a position to compete for scholarships." },
     ],
   },
   how: {

@@ -163,6 +163,25 @@ export default function App({ c }) {
           </div>
         </section>
 
+        {c.journey && (
+          <section className="mx-auto max-w-6xl px-4 pt-24 sm:px-6">
+            <div className="max-w-3xl">
+              <p className={eyebrow}>{c.journey.eyebrow}</p>
+              <h2 className="mt-4 text-4xl leading-tight tracking-tight text-[#14284b]" style={serif}>{c.journey.title}</h2>
+              <p className="mt-5 text-lg leading-8 text-slate-600">{c.journey.text}</p>
+            </div>
+            <ol className="mt-12 grid gap-5 lg:grid-cols-3">
+              {c.journey.steps.map((s, i) => (
+                <li key={s.title} className={`rounded-3xl p-7 ${i === 1 ? "bg-[#14284b] text-white" : "border border-black/5 bg-white"}`}>
+                  <p className={`text-sm font-semibold ${i === 1 ? "text-[#e9b98a]" : "text-[#b5651d]"}`}>{s.k}</p>
+                  <h3 className={`mt-3 text-xl font-semibold ${i === 1 ? "text-white" : "text-[#14284b]"}`}>{s.title}</h3>
+                  <p className={`mt-3 leading-7 ${i === 1 ? "text-white/85" : "text-slate-600"}`}>{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         <section id="how" className="scroll-mt-20 mx-auto max-w-6xl px-4 py-24 sm:px-6">
           <div className="max-w-2xl">
             <p className={eyebrow}>{c.how.eyebrow}</p>
