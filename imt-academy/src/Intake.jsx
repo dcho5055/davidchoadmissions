@@ -17,11 +17,18 @@ function sourceTag() {
   }
 }
 
+const TIMEZONES = ["Eastern", "Central", "Mountain", "Arizona", "Pacific", "Alaska", "Hawaii", "Korea", "Other"];
+const TZ_MAP = {
+  "America/New_York": "Eastern", "America/Detroit": "Eastern", "America/Indiana/Indianapolis": "Eastern", "America/Kentucky/Louisville": "Eastern",
+  "America/Chicago": "Central", "America/Denver": "Mountain", "America/Boise": "Mountain", "America/Phoenix": "Arizona",
+  "America/Los_Angeles": "Pacific", "America/Anchorage": "Alaska", "Pacific/Honolulu": "Hawaii", "Asia/Seoul": "Korea",
+};
+
 function guessTimezone() {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    return TZ_MAP[Intl.DateTimeFormat().resolvedOptions().timeZone] || "Eastern";
   } catch {
-    return "";
+    return "Eastern";
   }
 }
 
@@ -215,7 +222,11 @@ export default function Intake({ c }) {
                   </div>
                 </div>
                 <Field id="times" text={c.f.times}><input id="times" className={input} placeholder={c.f.timesPh} onChange={set("times")} /></Field>
-                <Field id="timezone" text={c.f.timezone}><input id="timezone" className={input} value={v.timezone} onChange={set("timezone")} /></Field>
+                <Field id="timezone" text={c.f.timezone}>
+                  <select id="timezone" className={input} value={v.timezone} onChange={set("timezone")}>
+                    {TIMEZONES.map((t) => <option key={t} value={t}>{c.f.tzNames[t]}</option>)}
+                  </select>
+                </Field>
               </fieldset>
 
               <fieldset className="space-y-5 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
