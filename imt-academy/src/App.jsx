@@ -1,4 +1,5 @@
 import { reviews } from "./content/reviews.js";
+import ChatWidget from "./ChatWidget.jsx";
 
 // Single place to change how families reach IMT Academy.
 const CONTACT_EMAIL = "dcho5055@gmail.com";
@@ -284,6 +285,7 @@ export default function App({ c }) {
           <p>© {new Date().getFullYear()} IMT Academy LLC · Virginia, USA</p>
         </div>
       </footer>
+      <ChatWidget lang={c.lang} applyHref={href} />
     </div>
   );
 }
