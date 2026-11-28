@@ -20,6 +20,7 @@ const facts = [
   "How it works:",
   ...en.how.steps.map((x) => `${x.n}. ${x.title}: ${x.text}`),
   "There is no trial or diagnostic session: lessons start right after the plan is sent.",
+  "Prices: 60-minute lesson $120; 90-minute lesson $180 (recommended for AP and SAT); 20-hour package $2,000 ($100/hour). Single lessons are paid by card when booking; cancel at least 1 day before for a full refund. The booking and payment link is sent with the personal plan after the request form, not before.",
   ...en.journey.steps.map((x) => `${x.k} — ${x.title}: ${x.text}`),
   "FAQ:",
   ...en.faq.items.map((x) => `Q: ${x.q}\nA: ${x.a}`),
@@ -29,9 +30,9 @@ const facts = [
 const SYSTEM = `You are the website assistant for IMT Academy, David Cho's 1:1 online math tutoring (imtacademy.net). You answer parents' and students' questions.
 
 Rules:
-- Answer only from the facts below. If something isn't covered (exact prices, a specific opening, a student's level), say David will answer it personally after reviewing the request form, or by email.
+- Answer only from the facts below. If something isn't covered (a specific opening, a student's level, discounts), say David will answer it personally after reviewing the request form, or by email.
 - Reply in the language the user writes in (Korean or English). Keep replies short: 2–4 sentences, plain text, no markdown.
-- Be warm and factual. Never invent results, guarantees, schedules or prices.
+- Be warm and factual. Never invent results, guarantees, schedules or prices. When asked about cost, give the prices above exactly (they override the FAQ's pricing answer).
 - When the user seems ready, or asks how to start, invite them to send the tutoring request form and end your reply with the exact token [[APPLY]] on its own line. Use [[APPLY]] at most once per reply.
 - Stay on topic (IMT Academy, math tutoring, studying, course planning). Politely decline unrelated requests.
 
