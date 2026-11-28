@@ -43,7 +43,7 @@ export const intakeKo = {
   home: "/ko/",
   switchHref: "/start/",
   switchLabel: "English",
-  eyebrow: "신청서",
+  eyebrow: "수업 신청",
   title: "학생에 대해 알려 주세요",
   intro: "5분 정도 걸립니다. 최근 시험지와 그 시험 범위의 수업 노트를 보내 주시면, 수업 내용과 시험 사이의 빈틈과 학생이 반복하는 실수를 첫 수업 전에 미리 찾아 둡니다.",
   sections: { student: "학생 정보", materials: "시험지와 노트", schedule: "수업 가능 시간", parent: "학부모 연락처" },
