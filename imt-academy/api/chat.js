@@ -26,7 +26,7 @@ const facts = [
   ...en.faq.items.map((x) => `Q: ${x.q}\nA: ${x.a}`),
   "Extra answers (chatbot only):",
   "Q: Can you match my student's level? A: Yes. Every student is 1:1, and the plan comes from David's own review of the student's recent tests and notes, so lessons start where the student actually is.",
-  "Q: Do you follow my student's school teacher and pace? A: Yes. David first learns what the student's own teacher covers and how their tests are written, then prepares the student for that class and its upcoming tests.",
+  "Q: Do you follow my student's school teacher and pace? A: Yes. Families send the student's class materials (class notes, handouts, past tests, upcoming test topics), and David prepares each lesson from those materials and teaches it himself.",
   "Q: What if we miss or need to move a lesson? A: Cancel or reschedule at least 1 day before for a full refund. For anything shorter notice, reply to David's email and he will help.",
   "Q: Do parents get feedback? A: Yes. Parents get regular progress updates, in English or Korean.",
   "Q: Is there homework? A: David decides practice work based on each student's plan and school load; ask him about it when you get the plan.",
