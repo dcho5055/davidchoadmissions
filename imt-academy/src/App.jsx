@@ -282,7 +282,7 @@ export default function App({ c }) {
       <footer className="border-t border-black/5 bg-[#f7f6f2]">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-10 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p><span className="font-semibold text-[#14284b]" style={serif}>IMT Academy</span> · {c.footerTag}</p>
-          <p>© {new Date().getFullYear()} IMT Academy LLC · Virginia, USA</p>
+          <p>© {new Date().getFullYear()} IMT Academy LLC · Virginia, USA · <a href="/privacy/" className="underline underline-offset-4 hover:text-[#14284b]">Privacy &amp; SMS Terms</a></p>
         </div>
       </footer>
       <ChatWidget lang={c.lang} applyHref={href} />
