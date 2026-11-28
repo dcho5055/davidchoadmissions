@@ -127,6 +127,13 @@ export default function Intake({ c }) {
         failed.push(file.name);
       }
     }
+    // Ask the server to draft a gap analysis for David; the family doesn't wait for it.
+    fetch("/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ recordId: id }),
+      keepalive: true,
+    }).catch(() => {});
     setFileErrors(failed);
     setState("done");
     window.scrollTo({ top: 0, behavior: "smooth" });
