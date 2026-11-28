@@ -4,7 +4,7 @@ export const intakeEn = {
   home: "/",
   switchHref: "/ko/start/",
   switchLabel: "한국어",
-  eyebrow: "Math Gap Diagnosis",
+  eyebrow: "Request Tutoring",
   title: "Tell me about your student",
   intro: "This takes about 5 minutes. Sending recent tests and the class notes they covered lets me find the gaps between what was taught and what was tested — and the mistakes your student keeps making — before we ever meet.",
   sections: { student: "Student", materials: "Tests and notes", schedule: "Schedule", parent: "Parent contact" },
@@ -25,7 +25,7 @@ export const intakeEn = {
     heardFrom: "How did you hear about IMT Academy?", notes2: "Anything else I should know?",
   },
   submit: "Send", sending: "Sending…", uploading: (n, t) => `Uploading files ${n} of ${t}…`,
-  privacy: "Your student's work is used only to prepare the diagnosis and is never shared.",
+  privacy: "Your student's work is used only to prepare lessons and is never shared.",
   errors: {
     required: "Please fill in the student's name, your name, and a phone number or email.",
     save: "Something went wrong. Please try again, or email dcho5055@gmail.com.",
@@ -33,7 +33,7 @@ export const intakeEn = {
   },
   done: {
     title: "Thank you — I have everything.",
-    text: "I'll review your student's tests and notes myself. Within 1–2 days you'll receive what I found, a suggested weekly schedule, my policies, and a link to book and pay for the trial diagnosis session.",
+    text: "I'll review your student's tests and notes myself. Within 1–2 days you'll receive what I found, a suggested weekly schedule, my policies, and a link to book and pay for the first lesson.",
     back: "Back to IMT Academy",
   },
 };
@@ -64,7 +64,7 @@ export const intakeKo = {
     heardFrom: "IMT Academy를 어떻게 알게 되셨나요?", notes2: "그 밖에 알려 주실 내용",
   },
   submit: "신청하기", sending: "보내는 중…", uploading: (n, t) => `파일 올리는 중 (${n}/${t})…`,
-  privacy: "보내 주신 자료는 진단 준비에만 사용하며 다른 곳에 공유하지 않습니다.",
+  privacy: "보내 주신 자료는 수업 준비에만 사용하며 다른 곳에 공유하지 않습니다.",
   errors: {
     required: "학생 이름, 학부모 성함, 전화번호나 이메일을 적어 주세요.",
     save: "전송 중 문제가 생겼습니다. 다시 시도하시거나 dcho5055@gmail.com으로 보내 주세요.",
@@ -72,7 +72,7 @@ export const intakeKo = {
   },
   done: {
     title: "감사합니다. 자료 잘 받았습니다.",
-    text: "보내 주신 시험지와 노트를 제가 직접 살펴보겠습니다. 1–2일 안에 진단 내용, 추천 수업 일정, 수업 규정, 그리고 체험 진단 수업 예약·결제 링크를 보내 드리겠습니다.",
+    text: "보내 주신 시험지와 노트를 제가 직접 살펴보겠습니다. 1–2일 안에 분석 내용, 추천 수업 일정, 수업 규정, 그리고 첫 수업 예약·결제 링크를 보내 드리겠습니다.",
     back: "IMT Academy로 돌아가기",
   },
 };
