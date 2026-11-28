@@ -14,8 +14,14 @@ const F = {
   teacher: "fld1GU2aq1evOUYXu", goal: "fld4cGTPcTImAjQZ4", testDate: "fldrA8JTSsV4TdOg9", topics: "fldUzzLHQKJDBx0tp",
   mistakes: "fldG8BxfDju4v6FLy", pastTests: "fldQZNthQUSyOQKPv", notes: "fldOIiY6l6KoxOPSs", upcoming: "fldQBZiuiIMjBaTJU",
   days: "fldrsPhJfLoEOthI5", times: "fldcREfYjWUjCH3gJ", tz: "fldMqM0LoYmDQZ1Y3", parentNotes: "fldVGdhbK7zDUCp02",
-  analysis: "fldbltGe9eIdZUYmy",
+  analysis: "fldbltGe9eIdZUYmy", parentName: "fldZRrhBU8C3dzXd1", lang: "fld2MDV7DjwCmk53a",
 };
+
+// Booking and payment details David sends to the family (Cal.com + Stripe, or Zelle for packages).
+const BOOKING = `- 60-minute lesson, $120: https://cal.com/imtacademy/lesson-60
+- 90-minute lesson, $180 (recommended for AP and SAT): https://cal.com/imtacademy/lesson-90
+- Paid by card when booking. Cancel at least 1 day before for a full refund.
+- 20-hour package, $2,000 ($100/hour): paid by Zelle to 310-738-9925 (Jun B. Cho); then book each lesson with David.`;
 
 const SYSTEM = `You are the assistant of David Cho, a licensed U.S. math teacher (30 years; former public school math teacher; USC MAT; licensed in Math and ELL). He tutors 1:1 online.
 His method for raising school grades: learn exactly what the student's own school teacher teaches and whether that teacher's tests are harder or easier than the class notes; teach to that level; make sure the student fully understands the teacher's concepts while quickly filling gaps from earlier grades.
@@ -67,6 +73,7 @@ async function run(recordId) {
     `Mistakes the family noticed: ${text(f[F.mistakes])}`,
     `Available: ${text(f[F.days])} ${text(f[F.times])} (${text(f[F.tz])})`,
     `Parent notes: ${text(f[F.parentNotes])}`,
+    `Parent name: ${text(f[F.parentName])} | Parent language: ${text(f[F.lang]) || "English"}`,
   ].join("\n");
 
   const task = `아래 학생 정보와 첨부 파일(지난 시험지, 수업 노트, 다음 시험 자료)을 보고 David 선생님용 진단 초안을 작성하세요.
@@ -79,6 +86,10 @@ async function run(recordId) {
 ## 다음 시험 대비 포인트 (우선순위 순)
 ## 추천 수업 빈도 — 주 1회/2회 중 무엇을, 왜 (가능한 요일·시간 참고)
 ## 확인 필요 — 파일만으로 판단하기 어려운 점, 학부모에게 물어볼 것
+## 학부모 발송용 메시지 초안 — Parent language가 Korean이면 한국어, English면 영어로 작성. David 선생님 이름으로, 학부모 이름을 넣어 따뜻하고 간결하게. ① 자료를 보고 찾은 핵심 2~3가지(학부모가 이해할 수 있는 말로) ② 추천 수업 빈도와 길이 ③ 아래 예약·결제 안내를 링크와 금액 그대로 포함 ④ 질문은 이 메시지에 답장하면 된다는 한 줄. 이 섹션만 그대로 복사해 보낼 수 있게 쓰세요.
+
+예약·결제 안내 (링크·금액·조건을 바꾸지 말 것):
+${BOOKING}
 
 파일이 없으면 학생 정보만으로 작성하고, 첫 줄에 "첨부 파일 없음 — 정보만으로 작성"이라고 쓰세요.
 
