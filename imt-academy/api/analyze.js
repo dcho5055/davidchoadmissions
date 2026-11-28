@@ -59,6 +59,7 @@ async function run(recordId) {
   ].slice(0, MAX_FILES * 2);
 
   const info = [
+    `Today: ${new Date().toISOString().slice(0, 10)}`,
     `Student: ${text(f[F.student])} | Grade: ${text(f[F.grade])} | School: ${text(f[F.school])}`,
     `Course: ${text(f[F.course])} | Teacher: ${text(f[F.teacher])}`,
     `Goal: ${text(f[F.goal])} | Next test date: ${text(f[F.testDate])}`,
