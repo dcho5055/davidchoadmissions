@@ -111,7 +111,7 @@ export const en = {
       { q: "When are lessons available?", a: "Every day, including weekends, in the evening: from 7 PM Eastern or 4 PM Pacific (one hour later during daylight saving time). We set a regular weekly time once you send the form." },
       { q: "How long is each lesson?", a: "Most lessons are 60 or 90 minutes. For AP and SAT students, 90 minutes usually works best." },
       { q: "How much does tutoring cost?", a: "Lessons are purchased as hour packages, and larger packages bring the hourly rate down. Pricing depends on your student's grade, course, and how often we meet. After I review your student's materials, I'll send a plan with the exact schedule and package options." },
-      { q: "How soon will we see results?", a: "It depends on the student and the size of the gap. After I review your student's materials, I'll give you a realistic timeline for your student." },
+      { q: "How soon will we see results?", a: "It depends a lot on the student. I can give you a rough timeline after reviewing the materials, and a more accurate one after just one or two lessons — how long it takes varies with your student's motivation, study habits, and ability to study on their own." },
       { q: "How often should my student meet?", a: "Most students start with one lesson a week. Before an SAT or AP exam, we may add sessions for a short period." },
       { q: "Who teaches the lessons?", a: "I do. Every lesson is taught by David Cho personally — a licensed math teacher (Iowa Standard License, Mathematics K–8 and 5–12) and former California public middle and high school math teacher." },
       { q: "What language are lessons in?", a: "Lessons are in English. Parent consultations and progress updates are available in English or Korean." },
