@@ -34,8 +34,30 @@ export default function ChatWidget({ lang = "en", applyHref }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
+  const [vv, setVv] = useState(null);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy, open]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, busy, open]);
+
+  // On phones, size the panel to the visible area so the keyboard never covers it
+  // and the page behind it never shows through.
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!open || !v) return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setVv(mq.matches ? { top: v.offsetTop, height: v.height } : null);
+    update();
+    v.addEventListener("resize", update);
+    v.addEventListener("scroll", update);
+    mq.addEventListener("change", update);
+    const prev = document.body.style.overflow;
+    if (mq.matches) document.body.style.overflow = "hidden";
+    return () => {
+      v.removeEventListener("resize", update);
+      v.removeEventListener("scroll", update);
+      mq.removeEventListener("change", update);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
 
   async function send(e) {
     e.preventDefault();
@@ -70,15 +92,20 @@ export default function ChatWidget({ lang = "en", applyHref }) {
   }
 
   return (
-    <div role="dialog" aria-label={t.title} className="fixed inset-x-3 bottom-3 z-50 flex max-h-[80vh] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px]">
-      <div className="flex items-start justify-between bg-[#14284b] px-4 py-3 text-white">
-        <div>
+    <div
+      role="dialog"
+      aria-label={t.title}
+      style={vv ? { top: vv.top, height: vv.height, maxHeight: "none" } : undefined}
+      className="fixed inset-x-0 bottom-0 z-50 flex max-h-[100dvh] w-full max-w-full flex-col overflow-hidden bg-white shadow-2xl sm:inset-x-auto sm:top-auto sm:right-5 sm:bottom-5 sm:max-h-[80vh] sm:w-[380px] sm:rounded-2xl sm:border sm:border-black/10"
+    >
+      <div className="flex shrink-0 items-start justify-between bg-[#14284b] px-4 py-3 text-white">
+        <div className="min-w-0">
           <p className="font-semibold">{t.title}</p>
           <p className="text-xs text-white/70">{t.sub}</p>
         </div>
         <button type="button" onClick={() => setOpen(false)} aria-label={t.close} className="rounded-full px-2 text-xl leading-none text-white/80 hover:text-white">×</button>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" style={{ minHeight: 260 }}>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 text-sm leading-6">
         <Bubble role="assistant">{t.hello}</Bubble>
         {msgs.map((m, i) => {
           const hasApply = m.role === "assistant" && m.content.includes(APPLY);
@@ -95,8 +122,8 @@ export default function ChatWidget({ lang = "en", applyHref }) {
         {busy && <Bubble role="assistant"><span className="animate-pulse">…</span></Bubble>}
         <div ref={end} />
       </div>
-      <form onSubmit={send} className="flex gap-2 border-t border-black/10 p-3">
-        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1500} placeholder={t.placeholder} className="min-w-0 flex-1 rounded-full border border-black/15 px-4 py-2 text-sm outline-none focus:border-[#14284b]" />
+      <form onSubmit={send} className="flex shrink-0 gap-2 border-t border-black/10 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1500} placeholder={t.placeholder} className="min-w-0 flex-1 rounded-full border border-black/15 px-4 py-2 text-base outline-none focus:border-[#14284b] sm:text-sm" />
         <button type="submit" disabled={busy || !input.trim()} className="rounded-full bg-[#14284b] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{t.send}</button>
       </form>
     </div>
@@ -107,7 +134,7 @@ function Bubble({ role, children }) {
   const mine = role === "user";
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-      <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 ${mine ? "bg-[#14284b] text-white" : "bg-[#f1efe9] text-slate-800"}`}>{children}</p>
+      <p className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 ${mine ? "bg-[#14284b] text-white" : "bg-[#f1efe9] text-slate-800"}`}>{children}</p>
     </div>
   );
 }
