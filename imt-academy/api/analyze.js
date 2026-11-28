@@ -1,4 +1,4 @@
-/* global process */
+/* global process, Buffer */
 import { waitUntil } from "@vercel/functions";
 import { BASE_ID, TABLE_ID, airtable, json } from "./_airtable.js";
 
@@ -28,16 +28,21 @@ function text(v) {
   return String(v);
 }
 
-function fileBlocks(label, list) {
+// Airtable's file host blocks Anthropic's URL fetcher (robots.txt), so download here and send base64.
+async function fileBlocks(label, list) {
   const out = [];
   for (const a of list || []) {
     const isPdf = a.type === "application/pdf";
     const isImg = /^image\/(jpeg|png|gif|webp)$/.test(a.type || "");
     if (!isPdf && !isImg) continue;
+    if (a.size && a.size > 15_000_000) continue;
+    const r = await fetch(a.url);
+    if (!r.ok) continue;
+    const data = Buffer.from(await r.arrayBuffer()).toString("base64");
     out.push({ type: "text", text: `[${label}] ${a.filename}` });
     out.push(isPdf
-      ? { type: "document", source: { type: "url", url: a.url } }
-      : { type: "image", source: { type: "url", url: a.url } });
+      ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
+      : { type: "image", source: { type: "base64", media_type: a.type, data } });
   }
   return out;
 }
@@ -48,9 +53,9 @@ async function run(recordId) {
   if (f[F.analysis]) return; // already drafted
 
   const files = [
-    ...fileBlocks("Past test", f[F.pastTests]),
-    ...fileBlocks("Class notes", f[F.notes]),
-    ...fileBlocks("Upcoming test material", f[F.upcoming]),
+    ...(await fileBlocks("Past test", f[F.pastTests])),
+    ...(await fileBlocks("Class notes", f[F.notes])),
+    ...(await fileBlocks("Upcoming test material", f[F.upcoming])),
   ].slice(0, MAX_FILES * 2);
 
   const info = [
