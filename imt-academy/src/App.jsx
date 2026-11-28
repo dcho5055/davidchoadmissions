@@ -46,7 +46,8 @@ const serif = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 
 const colleges = "Yale · Princeton · Stanford · UC Berkeley · UCLA · USC · Northeastern";
 
 export default function App({ c }) {
-  const href = contactUrl(c);
+  const mailHref = contactUrl(c);
+  const href = c.lang === "ko" ? "/ko/start/" : "/start/";
   const ko = c.lang === "ko";
   const eyebrow = ko ? "text-sm font-semibold tracking-[0.08em] text-[#b5651d]" : "text-sm font-semibold uppercase tracking-[0.2em] text-[#b5651d]";
   const eyebrowLight = ko ? "text-sm font-semibold tracking-[0.08em] text-[#e9b98a]" : "text-sm font-semibold uppercase tracking-[0.2em] text-[#e9b98a]";
@@ -248,7 +249,7 @@ export default function App({ c }) {
             <div className="flex-1">
               <h2 className="text-3xl tracking-tight text-[#14284b] sm:text-4xl" style={serif}>{c.final.title}</h2>
               <p className="mt-3 text-lg leading-8 text-slate-600">{c.final.text}</p>
-              <p className="mt-3 text-sm text-slate-500">{c.final.emailLabel} <a href={href} className="font-semibold text-[#14284b] underline underline-offset-4">{CONTACT_EMAIL}</a> · {c.hours}</p>
+              <p className="mt-3 text-sm text-slate-500">{c.final.emailLabel} <a href={mailHref} className="font-semibold text-[#14284b] underline underline-offset-4">{CONTACT_EMAIL}</a> · {c.hours}</p>
             </div>
             <div className="flex flex-none flex-col gap-3">
               {c.kakao && <KakaoButton />}

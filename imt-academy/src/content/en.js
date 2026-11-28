@@ -2,13 +2,13 @@
 export const en = {
   lang: "en",
   kakao: false,
-  mailSubject: "IMT Academy — Free Math Gap Diagnosis",
+  mailSubject: "IMT Academy — Math Gap Diagnosis",
   mailBody: "Student grade:\nCourse/subject:\nYour time zone:\n",
   brandSub: "Math Tutoring",
   nav: { courses: "Courses", about: "About", how: "How it works", faq: "FAQ", contact: "Contact" },
   switchLabel: "한국어",
   switchHref: "/ko/",
-  cta: "Get a free Math Gap Diagnosis",
+  cta: "Request a Math Gap Diagnosis",
   hoursLabel: "Lessons",
   hours: "Weekday evenings 6–10 PM ET · Weekends",
   hero: {
@@ -37,7 +37,7 @@ export const en = {
       { name: "Middle School Math", level: "Grades 6–8", text: "Build a solid foundation early, before math gets harder and grades start to count." },
     ],
     notSure: "Not sure where your student should start?",
-    notSureCta: "Get a free diagnosis",
+    notSureCta: "Request a diagnosis",
   },
   signs: {
     eyebrow: "Does this sound like your student?",
@@ -50,7 +50,7 @@ export const en = {
       "Reads English well in daily life, but academic wording slows them down",
       "Keeps making the same mistakes, and nobody has found out why",
     ],
-    cta: "Find the gap — free diagnosis",
+    cta: "Find the gap — request a diagnosis",
   },
   why: {
     eyebrow: "Why families choose IMT",
@@ -67,7 +67,7 @@ export const en = {
     eyebrow: "How it works",
     title: "Four steps, one teacher",
     steps: [
-      { n: "1", title: "Free Math Gap Diagnosis", text: "A 30-minute session where I find exactly where your student is strong, where the gaps are, and why mistakes keep happening." },
+      { n: "1", title: "Math Gap Diagnosis", text: "You send recent tests and class notes through a short form. Then, in a 30-minute trial session, I find exactly where your student is strong, where the gaps are, and why mistakes keep happening." },
       { n: "2", title: "Written report", text: "You receive a short written report of what I found, and we talk through it together." },
       { n: "3", title: "Personal plan", text: "A plan built around the school calendar, upcoming tests, the student's own pace, and college goals." },
       { n: "4", title: "1:1 online lessons", text: "Live lessons with me — not a different tutor each week — plus regular progress updates for parents." },
@@ -98,10 +98,10 @@ export const en = {
     title: "Questions parents ask",
     items: [
       { q: "Are lessons online?", a: "Yes. All lessons are live 1:1 sessions on Zoom with screen sharing, so students anywhere in the U.S. can join from home." },
-      { q: "When are lessons available?", a: "Weekday evenings 6–10 PM Eastern Time, plus weekend mornings and afternoons. We set a regular weekly time after the free diagnosis." },
+      { q: "When are lessons available?", a: "Weekday evenings 6–10 PM Eastern Time, plus weekend mornings and afternoons. We set a regular weekly time after the diagnosis." },
       { q: "How long is each lesson?", a: "Most lessons are 60 or 90 minutes. For AP and SAT students, 90 minutes usually works best." },
-      { q: "How much does tutoring cost?", a: "Lessons are purchased as hour packages, and larger packages bring the hourly rate down. Pricing depends on your student's grade, course, and how often we meet. After the free diagnosis, I'll send a plan with the exact schedule and package options." },
-      { q: "How soon will we see results?", a: "It depends on the student and the size of the gap. After the free diagnosis, I'll give you a realistic timeline for your student." },
+      { q: "How much does tutoring cost?", a: "Lessons are purchased as hour packages, and larger packages bring the hourly rate down. Pricing depends on your student's grade, course, and how often we meet. After the diagnosis, I'll send a plan with the exact schedule and package options." },
+      { q: "How soon will we see results?", a: "It depends on the student and the size of the gap. After the diagnosis, I'll give you a realistic timeline for your student." },
       { q: "How often should my student meet?", a: "Most students start with one lesson a week. Before an SAT or AP exam, we may add sessions for a short period." },
       { q: "Who teaches the lessons?", a: "I do. Every lesson is taught by David Cho personally — a licensed math teacher (Iowa Standard License, Mathematics K–8 and 5–12) and former California public middle and high school math teacher." },
       { q: "What language are lessons in?", a: "Lessons are in English. Parent consultations and progress updates are available in English or Korean." },
@@ -109,7 +109,7 @@ export const en = {
   },
   final: {
     title: "Find the gap before it gets bigger.",
-    text: "The Math Gap Diagnosis is free: 30 minutes with your student, then a short written report. I teach a limited number of students each semester.",
+    text: "Start with a short form and your student's recent tests and notes. Then a 30-minute trial diagnosis session and a short written report. I teach a limited number of students each semester.",
     emailLabel: "Email",
   },
   footerTag: "1:1 Online Math Tutoring",

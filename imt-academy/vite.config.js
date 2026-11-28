@@ -10,6 +10,8 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         ko: resolve(__dirname, 'ko/index.html'),
+        start: resolve(__dirname, 'start/index.html'),
+        koStart: resolve(__dirname, 'ko/start/index.html'),
       },
     },
   },

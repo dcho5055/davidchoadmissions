@@ -1,3 +1,7 @@
 {
-  "redirects": [{ "source": "/ko", "destination": "/ko/", "permanent": true }]
+  "redirects": [
+    { "source": "/ko", "destination": "/ko/", "permanent": true },
+    { "source": "/start", "destination": "/start/", "permanent": true },
+    { "source": "/ko/start", "destination": "/ko/start/", "permanent": true }
+  ]
 }
