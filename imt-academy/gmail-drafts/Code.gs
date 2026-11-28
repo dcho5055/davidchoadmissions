@@ -23,7 +23,7 @@ const F = {
   link: 'fldfYWGJHSo1xhPTo',
 };
 // Only inquiries created after this date are handled (skips old test records).
-const START_DATE = '2026-11-29';
+const START_DATE = '2026-11-28T15:00:00Z'; // = Nov 29, 12:00 AM Korea time
 const GMAIL_ACCOUNT = 'dcho5055@gmail.com';
 
 function setup() {
