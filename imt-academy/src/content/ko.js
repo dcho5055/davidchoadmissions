@@ -2,13 +2,13 @@
 export const ko = {
   lang: "ko",
   kakao: true,
-  mailSubject: "IMT Academy — 수학 진단 신청",
+  mailSubject: "IMT Academy — 신청서",
   mailBody: "학생 학년:\n과목:\n거주 지역(시간대):\n",
   brandSub: "1:1 수학 과외",
   nav: { courses: "과목", about: "선생님 소개", how: "진행 방식", faq: "자주 묻는 질문", contact: "이메일 문의" },
   switchLabel: "English",
   switchHref: "/",
-  cta: "수학 진단 신청",
+  cta: "신청",
   hoursLabel: "수업 시간",
   hours: "평일 저녁 6–10시(미 동부 시간) · 주말",
   hero: {
