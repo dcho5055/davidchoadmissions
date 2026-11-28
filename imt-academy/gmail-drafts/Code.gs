@@ -23,7 +23,7 @@ const F = {
   link: 'fldfYWGJHSo1xhPTo',
 };
 // Only inquiries created after this date are handled (skips old test records).
-const START_DATE = '2026-11-29';
+const START_DATE = '2026-11-28T15:00:00Z'; // = Nov 29, 12:00 AM Korea time
 const GMAIL_ACCOUNT = 'dcho5055@gmail.com';
 
 function setup() {
@@ -51,7 +51,7 @@ function createParentDrafts() {
     let link = null;
 
     if (to && body) {
-      const draft = GmailApp.createDraft(to, subject, body, { name: 'David Cho' });
+      const draft = GmailApp.createDraft(to, subject, body, { name: 'David Cho', htmlBody: html_(body) });
       const msgId = draft.getMessage().getId();
       link = `https://mail.google.com/mail/?authuser=${encodeURIComponent(GMAIL_ACCOUNT)}#drafts?compose=${msgId}`;
     }
@@ -73,3 +73,6 @@ function airtable_(url, token, opts) {
   if (code >= 300) throw new Error(`Airtable ${code}: ${res.getContentText().slice(0, 300)}`);
   return JSON.parse(res.getContentText());
 }
+
+// Plain text → HTML with clickable links (Gmail does not auto-link URLs in drafts).
+function html_(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>'); }
