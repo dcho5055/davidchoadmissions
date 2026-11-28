@@ -200,6 +200,7 @@ export default function Intake({ c }) {
                 <p className="text-sm text-slate-500">{c.f.filesHint}</p>
                 {FILE_KINDS.map((k) => (
                   <Field key={k} id={k} text={c.f[k]} optional={c.f.optional}>
+                    {c.f.fileHints?.[k] && <p className="mt-1 text-sm text-slate-500">{c.f.fileHints[k]}</p>}
                     <input id={k} type="file" multiple accept="image/*,application/pdf" className="mt-2 block w-full text-sm text-slate-600 file:mr-4 file:rounded-full file:border-0 file:bg-[#eef2f8] file:px-4 file:py-2 file:font-semibold file:text-[#14284b]"
                       onChange={(e) => { const list = Array.from(e.target.files || []).slice(0, 10); setFiles((p) => ({ ...p, [k]: list })); }} />
                     {files[k].length > 0 && <p className="mt-1 text-xs text-slate-500">{files[k].map((f) => f.name).join(", ")}</p>}
