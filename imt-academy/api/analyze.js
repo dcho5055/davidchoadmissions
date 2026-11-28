@@ -15,6 +15,7 @@ const F = {
   mistakes: "fldG8BxfDju4v6FLy", pastTests: "fldQZNthQUSyOQKPv", notes: "fldOIiY6l6KoxOPSs", upcoming: "fldQBZiuiIMjBaTJU",
   days: "fldrsPhJfLoEOthI5", times: "fldcREfYjWUjCH3gJ", tz: "fldMqM0LoYmDQZ1Y3", parentNotes: "fldVGdhbK7zDUCp02",
   analysis: "fldbltGe9eIdZUYmy", parentName: "fldZRrhBU8C3dzXd1", lang: "fld2MDV7DjwCmk53a",
+  parentEmail: "fldgh3uNWrw89WDW1", emailSubject: "fldcikGSRcZIQWLvU", emailBody: "fld6ZNtnk4n0sisTW",
 };
 
 // Booking and payment details David sends to the family (Cal.com + Stripe, or Zelle for packages).
@@ -22,6 +23,8 @@ const BOOKING = `- 60-minute lesson, $120: https://cal.com/imtacademy/lesson-60
 - 90-minute lesson, $180 (recommended for AP and SAT): https://cal.com/imtacademy/lesson-90
 - Paid by card when booking. Cancel at least 1 day before for a full refund.
 - 20-hour package, $2,000 ($100/hour): paid by Zelle to 310-738-9925 (Jun B. Cho); then book each lesson with David.`;
+
+const MARK = "===PARENT_EMAIL===";
 
 const SYSTEM = `You are the assistant of David Cho, a licensed U.S. math teacher (30 years; former public school math teacher; USC MAT; licensed in Math and ELL). He tutors 1:1 online.
 His method for raising school grades: learn exactly what the student's own school teacher teaches and whether that teacher's tests are harder or easier than the class notes; teach to that level; make sure the student fully understands the teacher's concepts while quickly filling gaps from earlier grades.
@@ -86,7 +89,13 @@ async function run(recordId) {
 ## 다음 시험 대비 포인트 (우선순위 순)
 ## 추천 수업 빈도 — 주 1회/2회 중 무엇을, 왜 (가능한 요일·시간 참고)
 ## 확인 필요 — 파일만으로 판단하기 어려운 점, 학부모에게 물어볼 것
-## 학부모 발송용 메시지 초안 — Parent language가 Korean이면 한국어, English면 영어로 작성. David 선생님 이름으로, 학부모 이름을 넣어 따뜻하고 간결하게. ① 자료를 보고 찾은 핵심 2~3가지(학부모가 이해할 수 있는 말로) ② 추천 수업 빈도와 길이 ③ 아래 예약·결제 안내를 링크와 금액 그대로 포함 ④ 질문은 이 메시지에 답장하면 된다는 한 줄. 이 섹션만 그대로 복사해 보낼 수 있게 쓰세요.
+
+위 분석을 다 쓴 뒤, 맨 마지막에 아래 구분선을 한 줄로 쓰고 그 아래에 학부모에게 보낼 이메일을 쓰세요(분석 본문에는 학부모 메일을 쓰지 마세요).
+${MARK}
+Subject: (제목 한 줄)
+(본문)
+
+학부모 이메일 규칙: Parent language가 Korean이면 한국어, English면 영어. David 선생님 이름으로, 학부모 이름을 넣어 따뜻하고 간결하게. ① 자료를 보고 찾은 핵심 2~3가지(학부모가 이해할 수 있는 말로) ② 추천 수업 빈도와 길이 ③ 아래 예약·결제 안내를 링크와 금액 그대로 포함 ④ 질문은 이 메일에 답장하면 된다는 한 줄. 마크다운(#, **) 없이 일반 텍스트로.
 
 예약·결제 안내 (링크·금액·조건을 바꾸지 말 것):
 ${BOOKING}
@@ -115,9 +124,25 @@ ${info}`;
   const draft = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
   if (!draft) throw new Error(`empty analysis (stop_reason=${data.stop_reason}, blocks=${(data.content || []).map((b) => b.type).join(",")})`);
 
+  // Split the private analysis from the parent email that follows the marker.
+  const [analysisPart, emailPart = ""] = draft.split(MARK);
+  const m = emailPart.trim().match(/^Subject:\s*(.+)\n([\s\S]*)$/i);
+  const subject = m ? m[1].trim() : "";
+  const body = m ? m[2].trim() : emailPart.trim();
+  const hasEmail = Boolean(text(f[F.parentEmail]));
+  const reminder = !body
+    ? "📩 학부모 메일 초안을 만들지 못했습니다 — 직접 작성해 주세요."
+    : hasEmail
+      ? "📩 학부모 메일 초안을 Gmail 임시보관함에 만들어 둡니다. 아래 링크에서 검토·수정한 뒤 보내 주세요."
+      : "📩 학부모 이메일 주소가 없어 Gmail 초안은 만들지 않습니다. Airtable의 'Parent email body'를 문자나 카톡으로 보내 주세요.";
+
   await airtable(`https://api.airtable.com/v0/${BASE_ID}/${TABLE_ID}/${recordId}`, {
     method: "PATCH",
-    body: JSON.stringify({ fields: { [F.analysis]: `[AI 초안 — 검토 필요]\n\n${draft}`.slice(0, 95000) } }),
+    body: JSON.stringify({ fields: {
+      [F.analysis]: `[AI 초안 — 검토 필요]\n\n${analysisPart.trim()}\n\n---\n${reminder}`.slice(0, 95000),
+      [F.emailSubject]: subject.slice(0, 250),
+      [F.emailBody]: body.slice(0, 95000),
+    } }),
   });
 }
 
