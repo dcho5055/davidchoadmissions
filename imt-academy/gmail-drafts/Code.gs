@@ -23,7 +23,7 @@ const F = {
   link: 'fldfYWGJHSo1xhPTo',
 };
 // Only inquiries created after this date are handled (skips old test records).
-const START_DATE = '2026-11-29';
+const START_DATE = '2026-11-28T15:00:00Z'; // = Nov 29, 12:00 AM Korea time
 const GMAIL_ACCOUNT = 'dcho5055@gmail.com';
 
 function setup() {
@@ -51,7 +51,7 @@ function createParentDrafts() {
     let link = null;
 
     if (to && body) {
-      const draft = GmailApp.createDraft(to, subject, body, { name: 'David Cho' });
+      const draft = GmailApp.createDraft(to, subject, body, { name: 'David Cho', htmlBody: html_(body) });
       const msgId = draft.getMessage().getId();
       link = `https://mail.google.com/mail/?authuser=${encodeURIComponent(GMAIL_ACCOUNT)}#drafts?compose=${msgId}`;
     }
@@ -72,4 +72,15 @@ function airtable_(url, token, opts) {
   const code = res.getResponseCode();
   if (code >= 300) throw new Error(`Airtable ${code}: ${res.getContentText().slice(0, 300)}`);
   return JSON.parse(res.getContentText());
+}
+
+// Plain text → HTML. Cal.com booking links on their own line become buttons; other URLs become links.
+function html_(s) {
+  const label = /[가-힣]/.test(s) ? '예약하고 결제하기 →' : 'Book & pay →';
+  const button = 'display:inline-block;margin:6px 0 12px;padding:10px 22px;background:#14284b;color:#ffffff;'
+    + 'border-radius:8px;text-decoration:none;font-weight:bold;';
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^[ \t]*(https:\/\/cal\.com\/\S+)[ \t]*$/gm, `<a href="$1" style="${button}">${label}</a>`)
+    .replace(/(^|[^"])(https?:\/\/[^\s<]+)/g, '$1<a href="$2">$2</a>')
+    .replace(/\n/g, '<br>');
 }
