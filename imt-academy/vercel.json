@@ -1,7 +1,24 @@
 {
   "redirects": [
-    { "source": "/ko", "destination": "/ko/", "permanent": true },
-    { "source": "/start", "destination": "/start/", "permanent": true },
-    { "source": "/ko/start", "destination": "/ko/start/", "permanent": true }
-  ]
+    {
+      "source": "/ko",
+      "destination": "/ko/",
+      "permanent": true
+    },
+    {
+      "source": "/start",
+      "destination": "/start/",
+      "permanent": true
+    },
+    {
+      "source": "/ko/start",
+      "destination": "/ko/start/",
+      "permanent": true
+    }
+  ],
+  "functions": {
+    "api/analyze.js": {
+      "maxDuration": 300
+    }
+  }
 }
