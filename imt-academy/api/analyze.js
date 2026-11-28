@@ -19,8 +19,10 @@ const F = {
 };
 
 // Booking and payment details David sends to the family (Cal.com + Stripe, or Zelle for packages).
-const BOOKING = `- 60-minute lesson, $120: https://cal.com/imtacademy/lesson-60
-- 90-minute lesson, $180 (recommended for AP and SAT): https://cal.com/imtacademy/lesson-90
+const BOOKING = `- 60-minute lesson — $120
+https://cal.com/imtacademy/lesson-60
+- 90-minute lesson — $180 (recommended for AP and SAT)
+https://cal.com/imtacademy/lesson-90
 - Paid by card when booking. Cancel at least 1 day before for a full refund.
 - 20-hour package, $2,000 ($100/hour): paid by Zelle to 310-738-9925 (Jun B. Cho); then book each lesson with David.`;
 
@@ -97,7 +99,7 @@ Subject: (제목 한 줄)
 
 학부모 이메일 규칙: Parent language가 Korean이면 한국어, English면 영어. David 선생님 이름으로, 학부모 이름을 넣어 따뜻하고 간결하게. ① 자료를 보고 찾은 핵심 2~3가지(학부모가 이해할 수 있는 말로) ② 추천 수업 빈도와 길이 ③ 아래 예약·결제 안내를 링크와 금액 그대로 포함 ④ 질문은 이 메일에 답장하면 된다는 한 줄. 마크다운(#, **) 없이 일반 텍스트로.
 
-예약·결제 안내 (링크·금액·조건을 바꾸지 말 것):
+예약·결제 안내 (링크·금액·조건을 바꾸지 말 것. 각 예약 링크는 반드시 자기 줄에 단독으로 둘 것. 학부모 언어로 옮겨도 됨):
 ${BOOKING}
 
 파일이 없으면 학생 정보만으로 작성하고, 첫 줄에 "첨부 파일 없음 — 정보만으로 작성"이라고 쓰세요.

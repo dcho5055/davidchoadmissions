@@ -74,5 +74,13 @@ function airtable_(url, token, opts) {
   return JSON.parse(res.getContentText());
 }
 
-// Plain text → HTML with clickable links (Gmail does not auto-link URLs in drafts).
-function html_(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>'); }
+// Plain text → HTML. Cal.com booking links on their own line become buttons; other URLs become links.
+function html_(s) {
+  const label = /[가-힣]/.test(s) ? '예약하고 결제하기 →' : 'Book & pay →';
+  const button = 'display:inline-block;margin:6px 0 12px;padding:10px 22px;background:#14284b;color:#ffffff;'
+    + 'border-radius:8px;text-decoration:none;font-weight:bold;';
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^[ \t]*(https:\/\/cal\.com\/\S+)[ \t]*$/gm, `<a href="$1" style="${button}">${label}</a>`)
+    .replace(/(^|[^"])(https?:\/\/[^\s<]+)/g, '$1<a href="$2">$2</a>')
+    .replace(/\n/g, '<br>');
+}
