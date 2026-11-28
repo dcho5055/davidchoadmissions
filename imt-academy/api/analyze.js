@@ -93,7 +93,7 @@ ${info}`;
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 3000,
+      max_tokens: 16000,
       system: SYSTEM,
       messages: [{ role: "user", content: [...files, { type: "text", text: task }] }],
     }),
@@ -101,7 +101,7 @@ ${info}`;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Anthropic ${res.status}: ${data?.error?.message || res.statusText}`);
   const draft = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-  if (!draft) throw new Error("empty analysis");
+  if (!draft) throw new Error(`empty analysis (stop_reason=${data.stop_reason}, blocks=${(data.content || []).map((b) => b.type).join(",")})`);
 
   await airtable(`https://api.airtable.com/v0/${BASE_ID}/${TABLE_ID}/${recordId}`, {
     method: "PATCH",
@@ -109,14 +109,22 @@ ${info}`;
   });
 }
 
+export async function GET(request) {
+  return start(new URL(request.url).searchParams.get("recordId"), true);
+}
+
 export async function POST(request) {
-  if (!process.env.ANTHROPIC_API_KEY) return json({ error: "not_configured" }, 503);
   let recordId;
   try {
     ({ recordId } = await request.json());
   } catch {
     return json({ error: "bad_request" }, 400);
   }
+  return start(recordId, false);
+}
+
+async function start(recordId, wait) {
+  if (!process.env.ANTHROPIC_API_KEY) return json({ error: "not_configured" }, 503);
   if (!/^rec[A-Za-z0-9]{14}$/.test(recordId || "")) return json({ error: "bad_request" }, 400);
 
   try {
@@ -128,6 +136,14 @@ export async function POST(request) {
     return json({ error: "not_found" }, 404);
   }
 
-  waitUntil(run(recordId).catch((e) => console.error("analyze failed", recordId, e)));
+  const job = run(recordId).catch((e) => {
+    console.error("analyze failed", recordId, e);
+    return String(e.message || e);
+  });
+  if (wait) {
+    const err = await job;
+    return json(err ? { error: err } : { ok: true }, err ? 502 : 200);
+  }
+  waitUntil(job);
   return json({ ok: true }, 202);
 }
