@@ -32,7 +32,6 @@ export const ko = {
       { name: "SAT Math", level: "9–12학년", text: "문제 유형을 외우는 대신 원리를 이해해서, 처음 보는 문제도 풀 수 있게 만듭니다. 점수는 그 결과로 오릅니다." },
       { name: "AP Calculus AB / BC", level: "11–12학년", text: "개념을 먼저 잡고, 실제 시험 형식의 객관식과 서술형(FRQ)까지 준비합니다." },
       { name: "AP Precalculus · Precalculus", level: "10–12학년", text: "함수와 삼각함수, 미적분 전에 꼭 필요한 기초와 AP Precalculus 시험 준비." },
-      { name: "AP Statistics", level: "10–12학년", text: "자료 분석, 확률, 추론을 쉽게 설명하고 AP 서술형 문제로 연습합니다." },
       { name: "Algebra I · Geometry · Algebra II", level: "8–11학년", text: "학교 진도를 따라가고 성적을 올리면서, 나중에 발목 잡을 빈틈을 미리 메웁니다." },
       { name: "중학 수학", level: "6–8학년", text: "수학이 어려워지고 성적이 중요해지기 전에 기초를 탄탄히 다집니다." },
     ],

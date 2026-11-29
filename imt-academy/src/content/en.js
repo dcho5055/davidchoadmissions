@@ -32,7 +32,6 @@ export const en = {
       { name: "SAT Math", level: "Grades 9–12", text: "Real understanding of every question type, so students can handle problems they've never seen — and the score rises with it." },
       { name: "AP Calculus AB / BC", level: "Grades 11–12", text: "Concepts first, then exam-style multiple choice and free-response writing." },
       { name: "AP Precalculus · Precalculus", level: "Grades 10–12", text: "Functions, trigonometry, and the habits students need before calculus — including AP Precalculus exam prep." },
-      { name: "AP Statistics", level: "Grades 10–12", text: "Data, probability, and inference explained clearly, with practice on AP-style free-response questions." },
       { name: "Algebra I · Geometry · Algebra II", level: "Grades 8–11", text: "Keep up with class, raise grades, and close the gaps that slow students down later." },
       { name: "Middle School Math", level: "Grades 6–8", text: "Build a solid foundation early, before math gets harder and grades start to count." },
     ],

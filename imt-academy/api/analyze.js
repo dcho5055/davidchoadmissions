@@ -26,7 +26,7 @@ https://cal.com/imtacademy/lesson-60
 https://cal.com/imtacademy/lesson-90
 - 20-hour package, $2,000 ($100/hour)
 
-AP courses (AP Precalculus, AP Calculus AB/BC, AP Statistics) and SAT Math:
+AP courses (AP Precalculus, AP Calculus AB/BC) and SAT Math:
 - 60-minute lesson — $150
 https://cal.com/imtacademy/ap-sat-60
 - 90-minute lesson — $225 (recommended for AP and SAT)
