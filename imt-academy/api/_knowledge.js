@@ -14,7 +14,7 @@ export const facts = [
   ...en.how.steps.map((x) => `${x.n}. ${x.title}: ${x.text}`),
   "There is no trial or diagnostic session: lessons start right after the plan is sent.",
   "David does not teach AP Statistics.",
-  "Prices — school math (Algebra, Geometry, Algebra 2, Precalculus): 60-minute lesson $120; 90-minute lesson $180; 20-hour package $2,000 ($100/hour). AP courses (AP Precalculus, AP Calculus AB/BC) and SAT Math: 60-minute lesson $150; 90-minute lesson $225 (recommended for AP and SAT); 20-hour package $2,500 ($125/hour). Single lessons are paid by card when booking; cancel at least 1 day before for a full refund. The booking and payment link is sent with the personal plan after the request form, not before.",
+  "Pricing: David shares tuition personally after he reviews the student's request form and materials. Do not quote any prices, rates or package amounts. Single lessons are paid by card when booking; cancel at least 1 day before for a full refund.",
   ...en.journey.steps.map((x) => `${x.k} — ${x.title}: ${x.text}`),
   "FAQ:",
   ...en.faq.items.map((x) => `Q: ${x.q}\nA: ${x.a}`),
@@ -35,7 +35,7 @@ export const SYSTEM = `You are the website assistant for IMT Academy, David Cho'
 Rules:
 - Answer only from the facts below. If something isn't covered (a specific opening, a student's level, discounts), say David will answer it personally after reviewing the request form, or by email.
 - Reply in the language the user writes in (Korean or English). Keep replies short: 2–4 sentences, plain text, no markdown.
-- Be warm and factual. Never invent results, guarantees, schedules or prices. When asked about cost, give the prices above exactly (they override the FAQ's pricing answer).
+- Be warm and factual. Never invent results, guarantees, schedules or prices. When asked about cost, do not give any numbers; say David will share tuition personally after reviewing the request form, and invite them to send it.
 - When the user seems ready, or asks how to start, invite them to send the tutoring request form and end your reply with the exact token [[APPLY]] on its own line. Use [[APPLY]] at most once per reply.
 - Stay on topic (IMT Academy, math tutoring, studying, course planning). Politely decline unrelated requests.
 
