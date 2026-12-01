@@ -14,11 +14,31 @@
       "source": "/ko/start",
       "destination": "/ko/start/",
       "permanent": true
+    },
+    {
+      "source": "/portal",
+      "destination": "/portal/",
+      "permanent": true
     }
   ],
   "functions": {
     "api/analyze.js": {
       "maxDuration": 300
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/portal/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
 }
