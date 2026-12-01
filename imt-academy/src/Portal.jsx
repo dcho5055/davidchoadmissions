@@ -12,6 +12,22 @@ const T = {
     signInTitle: "학생·부모님 로그인",
     signInText: "구글 계정으로 로그인하거나 가입하세요. 처음 가입하시면 선생님이 확인한 뒤 이용하실 수 있습니다.",
     signOut: "로그아웃",
+    howTitle: "이용 방법",
+    howSteps: [
+      ["구글 계정으로 로그인", "상담 신청서에 적으신 이메일의 구글 계정으로 로그인하시면 바로 들어오실 수 있습니다. 학생도 자기 구글 계정으로 가입할 수 있고, 선생님이 확인한 뒤 연결됩니다."],
+      ["학교 자료 올리기", "최근 시험지, 수업 노트·학습지, 다가오는 시험 범위를 사진이나 PDF로 올려 주세요. 휴대폰으로 찍은 사진 그대로 괜찮습니다."],
+      ["수업 기록·리포트 확인", "매 수업이 끝나면 배운 내용, 보완할 점, 다음 수업까지 할 일과 부모님 리포트가 이 페이지에 쌓입니다. 리포트는 이메일로도 보내 드립니다."],
+    ],
+    firstTitle: "처음 오셨나요? 먼저 학교 자료를 올려 주세요",
+    firstText: "학교 선생님이 무엇을 가르치고 시험이 어떻게 나오는지 알아야 그 수준에 맞춰 수업을 준비할 수 있습니다. 아래 칸에 이렇게 올려 주세요.",
+    firstList: [
+      "최근 시험지·퀴즈 (채점된 것이면 더 좋습니다)",
+      "수업 노트, 학습지, 숙제",
+      "다음 시험 날짜와 범위 (선생님이 준 안내문이나 스터디 가이드)",
+      "학생이 어려워하는 문제나 단원",
+    ],
+    firstTip: "한 번에 10개까지 올릴 수 있고, 여러 번 나눠 올려도 됩니다.",
+    filesHint: "휴대폰 사진·스크린샷·PDF 모두 됩니다. 한 번에 10개까지.",
     pendingTitle: "가입 확인 중입니다",
     pendingText: "선생님이 확인하면 바로 이용하실 수 있습니다. 아래 정보를 알려 주시면 더 빨리 연결해 드립니다.",
     pendingSaved: "받았습니다. 선생님이 확인하면 이 페이지에서 바로 보실 수 있습니다.",
@@ -58,6 +74,22 @@ const T = {
     signInTitle: "Student & parent sign in",
     signInText: "Sign in or sign up with your Google account. New accounts are activated after Mr. Cho confirms them.",
     signOut: "Sign out",
+    howTitle: "How it works",
+    howSteps: [
+      ["Sign in with Google", "Use the Google account for the email you put on the request form and you're in right away. Students can sign up with their own Google account too; Mr. Cho will connect it."],
+      ["Upload school materials", "Share recent tests, class notes or worksheets, and what's on the next test — photos or PDFs. Phone photos are fine."],
+      ["See lesson notes and reports", "After every lesson, what we covered, what to work on, homework and the parent report appear here. Reports are also emailed."],
+    ],
+    firstTitle: "New here? Start by uploading school materials",
+    firstText: "Knowing what the teacher covers and how the tests look lets Mr. Cho prepare lessons at exactly that level. Please share:",
+    firstList: [
+      "Recent tests or quizzes (graded ones are best)",
+      "Class notes, worksheets, homework",
+      "Next test date and topics (study guide or teacher's notice)",
+      "Problems or units the student finds hard",
+    ],
+    firstTip: "Up to 10 files at a time — you can upload more anytime.",
+    filesHint: "Phone photos, screenshots and PDFs all work. Up to 10 at a time.",
     pendingTitle: "Your account is waiting for approval",
     pendingText: "Mr. Cho will connect your account soon. Tell us who you are so it's faster.",
     pendingSaved: "Thanks! You'll see everything here once Mr. Cho approves your account.",
@@ -267,6 +299,31 @@ function Pending({ c, me, note, onSent }) {
   );
 }
 
+function HowTo({ c, open: initial = false }) {
+  const [open, setOpen] = useState(initial);
+  return (
+    <div className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left">
+        <span className="text-lg text-[#14284b]" style={serif}>{c.howTitle}</span>
+        <span className="text-slate-400">{open ? "−" : "+"}</span>
+      </button>
+      {open && (
+        <ol className="mt-5 space-y-4">
+          {c.howSteps.map(([t, d], i) => (
+            <li key={t} className="flex gap-4">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#14284b] text-sm font-semibold text-white">{i + 1}</span>
+              <div>
+                <p className="font-semibold text-[#14284b]">{t}</p>
+                <p className="mt-1 text-[15px] leading-6 text-slate-600">{d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 export default function Portal() {
   const [view, setView] = useState({ kind: "loading" }); // loading | signedOut | pending | ready | error
   const [lang, setLang] = useState(null);
@@ -379,6 +436,7 @@ export default function Portal() {
             <div className="mt-6"><GoogleButton c={c} lang={L} onDone={refresh} /></div>
           </section>
         )}
+        {view.kind === "signedOut" && <div className="mt-6"><HowTo c={c} open /></div>}
         {view.kind === "pending" && <Pending c={c} me={view.me} note={view.note} />}
         {data && (
           <>
@@ -395,6 +453,16 @@ export default function Portal() {
             )}
 
             <section className="mt-10 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+              {data.requests.length === 0 && (
+                <div className="mb-6 rounded-2xl bg-[#fdf4ea] p-5">
+                  <p className="font-semibold text-[#8a4a12]">{c.firstTitle}</p>
+                  <p className="mt-2 text-[15px] leading-6 text-slate-700">{c.firstText}</p>
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] leading-6 text-slate-700">
+                    {c.firstList.map((x) => <li key={x}>{x}</li>)}
+                  </ul>
+                  <p className="mt-3 text-sm text-slate-500">{c.firstTip}</p>
+                </div>
+              )}
               <h2 className="text-xl text-[#14284b]" style={serif}>{c.askTitle}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-500">{c.askIntro}</p>
               <form onSubmit={submit} className="mt-5 space-y-5" noValidate>
@@ -407,6 +475,7 @@ export default function Portal() {
                 </div>
                 <div>
                   <label htmlFor="files" className={label}>{c.files} <span className="font-normal text-slate-400">({c.optional})</span></label>
+                  <p className="mt-1 text-sm text-slate-500">{c.filesHint}</p>
                   <input id="files" type="file" multiple accept="image/*,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 10))}
                     className="mt-2 block w-full text-sm text-slate-600 file:mr-4 file:rounded-full file:border-0 file:bg-[#eef2f8] file:px-4 file:py-2 file:font-semibold file:text-[#14284b]" />
                 </div>
@@ -443,6 +512,7 @@ export default function Portal() {
                 {data.sessions.length ? data.sessions.map((s) => <Session key={s.id} s={s} c={c} lang={L} />) : <p className="text-slate-500">{c.noHistory}</p>}
               </div>
             </section>
+            <div className="mt-12"><HowTo c={c} /></div>
           </>
         )}
       </main>
