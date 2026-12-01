@@ -57,9 +57,9 @@ export default function App({ c }) {
   return (
     <div lang={c.lang} className="min-h-screen bg-[#f7f6f2] text-[#14181f]" style={{ fontFamily: "Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", ...kw }}>
       <header className="sticky top-0 z-30 border-b border-black/5 bg-[#f7f6f2]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <a href="#top" className="flex items-baseline gap-2">
-            <span className="text-xl font-semibold tracking-tight text-[#14284b]" style={serif}>IMT Academy</span>
+            <span className="whitespace-nowrap text-lg font-semibold tracking-tight sm:text-xl text-[#14284b]" style={serif}>IMT Academy</span>
             <span className={`hidden text-xs font-medium text-slate-500 sm:inline ${ko ? "" : "uppercase tracking-[0.18em]"}`}>{c.brandSub}</span>
           </a>
           <nav className="flex items-center gap-4 text-sm font-medium text-slate-600 md:gap-6">
@@ -67,6 +67,7 @@ export default function App({ c }) {
             <a href="#about" className="hidden hover:text-[#14284b] md:inline">{c.nav.about}</a>
             <a href="#how" className="hidden hover:text-[#14284b] lg:inline">{c.nav.how}</a>
             <a href="#faq" className="hidden hover:text-[#14284b] md:inline">{c.nav.faq}</a>
+            <a href="/portal/" className="whitespace-nowrap hover:text-[#14284b]"><span className="sm:hidden">{ko ? "로그인" : "Log in"}</span><span className="hidden sm:inline">{c.nav.login}</span></a>
             <a href={c.switchHref} hrefLang={ko ? "en" : "ko"} lang={ko ? "en" : "ko"} className="rounded-full border border-black/10 px-3 py-1.5 hover:border-[#14284b] hover:text-[#14284b]">{c.switchLabel}</a>
             {c.kakao
               ? <a href={KAKAO_URL} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#FEE500] px-4 py-2 text-[#191919] hover:bg-[#f5dc00]">카톡 상담</a>
