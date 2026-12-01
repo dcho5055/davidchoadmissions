@@ -4,7 +4,7 @@ import { BASE_ID, airtable, json } from "./_airtable.js";
 
 // Student/parent portal at imtacademy.net/portal/ — sign in with Google.
 // Google OAuth web client ID (public value). Env GOOGLE_CLIENT_ID overrides it.
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "306794189841-701895v913vkrm6ob9qp01rj652a3ag2.apps.googleusercontent.com";
 // Session cookies are signed with PORTAL_SECRET, or a key derived from AIRTABLE_TOKEN when that isn't set.
 // Access: Airtable "Logins" table. An Active login linked to Students sees those students.
 // A Google account that isn't registered yet can sign up; it is saved inactive until David approves.
