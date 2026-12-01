@@ -3,7 +3,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { BASE_ID, airtable, json } from "./_airtable.js";
 
 // Student/parent portal at imtacademy.net/portal/ — sign in with Google.
-// Env: GOOGLE_CLIENT_ID (OAuth web client ID), PORTAL_SECRET (random string for signing the session cookie).
+// Google OAuth web client ID (public value). Env GOOGLE_CLIENT_ID overrides it.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+// Session cookies are signed with PORTAL_SECRET, or a key derived from AIRTABLE_TOKEN when that isn't set.
 // Access: Airtable "Logins" table. An Active login linked to Students sees those students.
 // A Google account that isn't registered yet can sign up; it is saved inactive until David approves.
 
@@ -27,8 +29,8 @@ const q = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
 // ---------- session cookie ----------
 function sign(payload) {
-  const secret = process.env.PORTAL_SECRET;
-  if (!secret) throw new Error("PORTAL_SECRET is not set");
+  const secret = process.env.PORTAL_SECRET || (process.env.AIRTABLE_TOKEN && createHmac("sha256", process.env.AIRTABLE_TOKEN).update("imt-portal-session-v1").digest("hex"));
+  if (!secret) throw new Error("no signing secret");
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 function makeCookie(loginId) {
@@ -53,7 +55,7 @@ function withCookie(res, cookie) {
 
 // ---------- Google ----------
 async function verifyGoogle(credential) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientId = GOOGLE_CLIENT_ID;
   if (!clientId || typeof credential !== "string" || credential.length > 4096) return null;
   const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
   if (!res.ok) return null;
@@ -128,7 +130,7 @@ async function studentData(st) {
 // GET /api/portal[?s=recStudent] → { me, students:[{id,name}], data } or 401
 export async function GET(request) {
   const url = new URL(request.url);
-  if (url.searchParams.has("config")) return json({ clientId: process.env.GOOGLE_CLIENT_ID || "" });
+  if (url.searchParams.has("config")) return json({ clientId: GOOGLE_CLIENT_ID });
   try {
     const id = readSession(request);
     const login = id && (await getLogin(id));
