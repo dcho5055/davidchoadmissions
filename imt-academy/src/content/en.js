@@ -5,7 +5,7 @@ export const en = {
   mailSubject: "IMT Academy — Tutoring Request",
   mailBody: "Student grade:\nCourse/subject:\nYour time zone:\n",
   brandSub: "Math Tutoring",
-  nav: { courses: "Courses", about: "About", how: "How it works", faq: "FAQ", contact: "Contact" },
+  nav: { courses: "Courses", about: "About", how: "How it works", faq: "FAQ", login: "Student login", contact: "Contact" },
   switchLabel: "한국어",
   switchHref: "/ko/",
   cta: "Request Tutoring",
