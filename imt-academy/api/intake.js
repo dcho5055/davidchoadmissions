@@ -60,9 +60,49 @@ export async function POST(request) {
       method: "POST",
       body: JSON.stringify({ fields, typecast: true }),
     });
+    try {
+      await registerPortal(rec.id, { student, email, parentName, phone, grade: fields.Grade, school: fields.School, course: fields.Course, ko: b.lang === "ko" });
+    } catch (e) {
+      console.error("portal registration failed", e); // the inquiry itself is saved; don't fail the form
+    }
     return json({ id: rec.id });
   } catch (e) {
     console.error(e);
     return json({ error: "save_failed" }, 502);
+  }
+}
+
+// Create a Students record for this inquiry and give the parent's email portal access
+// (imtacademy.net/portal/, Google sign-in with that same email).
+const STUDENTS = "tbl4YgL5fnWvWInUC";
+const LOGINS = "tbls7FP7NuRYsKzan";
+
+async function registerPortal(inquiryId, p) {
+  const url = (t, qs = "") => `https://api.airtable.com/v0/${BASE_ID}/${t}${qs}`;
+  const firstName = p.student.split(/\s+/)[0];
+  const sf = { Student: p.student, Active: true, Inquiry: [inquiryId], "Portal language": p.ko ? "Korean" : "English", "Parent name": p.parentName };
+  if (firstName.length >= 2) sf["Calendar keyword"] = firstName;
+  if (p.grade) sf.Grade = p.grade;
+  if (p.school) sf.School = p.school;
+  if (p.course) sf.Course = p.course;
+  if (p.email) sf["Parent email"] = p.email;
+  if (p.phone) sf["Parent phone"] = p.phone;
+  const st = await airtable(url(STUDENTS), { method: "POST", body: JSON.stringify({ fields: sf, typecast: true }) });
+  if (!p.email) return;
+
+  const email = p.email.toLowerCase();
+  const f = encodeURIComponent(`LOWER({Login})='${email.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`);
+  const found = (await airtable(url(LOGINS, `?maxRecords=1&filterByFormula=${f}`))).records?.[0];
+  if (found) {
+    const linked = found.fields.Students || [];
+    await airtable(url(LOGINS, `/${found.id}`), {
+      method: "PATCH",
+      body: JSON.stringify({ fields: { Students: [...new Set([...linked, st.id])], Active: true, ...(found.fields.Role ? {} : { Role: "Parent" }) } }),
+    });
+  } else {
+    await airtable(url(LOGINS), {
+      method: "POST",
+      body: JSON.stringify({ fields: { Login: email, Name: p.parentName, Role: "Parent", Students: [st.id], Active: true } }),
+    });
   }
 }
