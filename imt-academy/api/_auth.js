@@ -1,5 +1,5 @@
 /* global process, Buffer */
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Shared sign-in helpers for /api/portal and /api/admin. Files starting with "_" are not exposed as routes.
 // Google OAuth web client ID (public value). Env GOOGLE_CLIENT_ID overrides it.
@@ -27,13 +27,25 @@ export async function verifyGoogle(credential) {
 }
 
 // ---------- admin session cookie (separate from the portal's) ----------
-export const ADMIN_COOKIE = "imt_admin";
+const ADMIN_COOKIE = "imt_admin";
 const ADMIN_DAYS = 7;
 const cookie = (value, age) => `${ADMIN_COOKIE}=${value}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
-export const signAdmin = (payload) => sign(`admin-v1|${payload}`);
+const signAdmin = (payload) => sign(`admin-v1|${payload}`);
 export const clearAdminCookie = cookie("", 0);
 // Only call with an email that Google has just verified and isAdmin() accepts.
 export function adminCookie(email) {
   const payload = `${Buffer.from(email).toString("base64url")}.${Date.now() + ADMIN_DAYS * 864e5}`;
   return cookie(`${payload}.${signAdmin(payload)}`, ADMIN_DAYS * 86400);
+}
+// The signed-in admin's email, or null.
+export function readAdmin(request) {
+  const m = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=([^;]+)`));
+  if (!m) return null;
+  const [e, exp, sig] = m[1].split(".");
+  if (!e || !sig || !(Number(exp) > Date.now())) return null;
+  const a = Buffer.from(signAdmin(`${e}.${exp}`));
+  const b = Buffer.from(sig);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  const email = Buffer.from(e, "base64url").toString();
+  return isAdmin(email) ? email : null;
 }

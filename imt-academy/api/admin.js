@@ -1,7 +1,5 @@
-/* global Buffer */
-import { timingSafeEqual } from "node:crypto";
 import { BASE_ID, TABLE_ID, airtable, json } from "./_airtable.js";
-import { ADMIN_COOKIE as COOKIE, adminCookie, clearAdminCookie, isAdmin, signAdmin, verifyGoogle } from "./_auth.js";
+import { adminCookie, clearAdminCookie, isAdmin, readAdmin, verifyGoogle } from "./_auth.js";
 
 // David's admin page at imtacademy.net/admin/. Only Google accounts in isAdmin() get in;
 // every request re-checks the signed cookie. Nothing here deletes records or sends email.
@@ -22,18 +20,6 @@ const isRec = (id) => typeof id === "string" && /^rec[A-Za-z0-9]{14}$/.test(id);
 const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const q = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
-// ---------- session cookie (separate from the portal's) ----------
-function readAdmin(request) {
-  const m = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
-  if (!m) return null;
-  const [e, exp, sig] = m[1].split(".");
-  if (!e || !sig || !(Number(exp) > Date.now())) return null;
-  const a = Buffer.from(signAdmin(`${e}.${exp}`));
-  const b = Buffer.from(sig);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  const email = Buffer.from(e, "base64url").toString();
-  return isAdmin(email) ? email : null;
-}
 function withCookie(res, value) {
   res.headers.append("set-cookie", value);
   return res;
@@ -106,7 +92,7 @@ async function overview() {
         topics: f["Upcoming topics"] || "", mistakes: f["Common mistakes"] || "", days: (f["Available days"] || []).join(", "),
         times: f["Available times"] || "", timezone: f["Time zone"] || "", parentName: f["Parent name"] || "", parentPhone: f["Parent phone"] || "",
         parentEmail: f["Parent email"] || "", contact: f["Preferred contact"] || "", notes: f["Notes from parent"] || "",
-        analysis: f["Gap analysis"] || "", draft: f["Gmail draft link"] || "",
+        analysis: f["Gap analysis"] || "", draft: f["Gmail draft link"] || "", lang: f["Parent language"] === "English" ? "English" : "Korean", followup: Boolean(f["Email history"]),
         files: [...files(f["Past tests"]), ...files(f["Class notes"]), ...files(f["Upcoming materials"])],
       }))
       .sort(byDate),

@@ -34,6 +34,9 @@
   "functions": {
     "api/analyze.js": {
       "maxDuration": 300
+    },
+    "api/admin/email.js": {
+      "maxDuration": 120
     }
   },
   "headers": [
