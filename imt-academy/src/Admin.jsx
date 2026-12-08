@@ -33,6 +33,8 @@ const ERR = {
   missing_student: ["연결할 학생을 먼저 선택해 주세요.", "Select a student first."],
   login_exists: ["이미 등록된 이메일입니다. 목록에서 수정해 주세요.", "This email is already registered. Edit it in the list."],
   signed_out: ["로그인이 만료되었습니다. 새로고침해서 다시 로그인해 주세요.", "Your session expired. Refresh and sign in again."],
+  write_failed: ["메일을 쓰지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not write the email. Please try again in a moment."],
+  missing_text: ["제목과 내용을 적어 주세요.", "Enter a subject and message."],
   offline: ["인터넷 연결을 확인해 주세요.", "Check your internet connection."],
   failed: ["저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not save. Please try again in a moment."],
 };
@@ -53,10 +55,10 @@ function useDay() {
 }
 
 // Throws an Error whose message is a key of ERR.
-async function post(body) {
+async function post(body, url = "/api/admin") {
   let res;
   try {
-    res = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
+    res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
   } catch {
     throw new Error("offline");
   }
@@ -419,6 +421,77 @@ function SessionRow({ s, name, reload }) {
   );
 }
 
+// Writes the next email to this family from where things stand now. Saves a Gmail draft; never sends.
+function MailWriter({ q, reload }) {
+  const t = useT();
+  const [note, setNote] = useState("");
+  const [lang, setLang] = useState(q.lang);
+  const [mail, setMail] = useState(null);
+  const [state, setState] = useState(""); // "" | writing | saving | waiting
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  // The Gmail script picks up the saved email within about a minute and writes back the draft link.
+  useEffect(() => {
+    if (state !== "waiting" || q.draft) return;
+    let n = 0;
+    const timer = setInterval(() => (++n > 12 ? clearInterval(timer) : reload()), 10_000);
+    return () => clearInterval(timer);
+  }, [state, q.draft, reload]);
+  async function run(kind, body) {
+    setState(kind);
+    setError("");
+    setCopied(false);
+    try {
+      const d = await post({ id: q.id, ...body }, "/api/admin/email");
+      if (kind === "writing") setMail({ subject: d.subject, body: d.body });
+      else await reload();
+      setState(kind === "writing" ? "" : "waiting");
+    } catch (e) {
+      setError(e.message);
+      setState("");
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(mail.body);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  const busy = state === "writing" || state === "saving";
+  const write = () => run("writing", { action: "write", note, lang });
+  return (
+    <div className="space-y-4 rounded-2xl bg-[#f7f6f2] p-4 sm:p-5">
+      <div>
+        <h3 className="text-base text-[#14284b]" style={head}>{t("지금 상황에 맞는 메일 쓰기", "Write an email for where things stand")}</h3>
+        <p className="mt-1 text-sm text-slate-600">{t("문의 상태, 오늘 날짜, 지난 메일, 수업 기록을 보고 새로 씁니다. 자동으로 보내지 않습니다.", "Uses the inquiry status, today's date, earlier emails and lesson records. Nothing is sent automatically.")}</p>
+      </div>
+      <Field area rows={2} label={t("꼭 넣을 내용 (선택)", "Anything to include (optional)")} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("예: 목요일 저녁 7시(동부) 가능, 시험 어땠는지 물어보기", "e.g. Thursday 7 pm ET is open; ask how the test went")} />
+      <div className="sm:w-48"><Select label={t("메일 언어", "Email language")} value={lang} onChange={(e) => setLang(e.target.value)} options={{ Korean: ["한국어", "Korean"], English: ["영어", "English"] }} /></div>
+      {!mail && <button type="button" className={primary} disabled={busy} onClick={write}>{state === "writing" ? t("쓰는 중… (30초쯤)", "Writing… (about 30 seconds)") : t("메일 쓰기", "Write email")}</button>}
+      {mail && (
+        <>
+          <Field label={t("제목", "Subject")} value={mail.subject} onChange={(e) => setMail({ ...mail, subject: e.target.value })} />
+          <Field area rows={14} label={t("내용", "Message")} value={mail.body} onChange={(e) => setMail({ ...mail, body: e.target.value })} />
+          {state === "waiting" ? (
+            <p role="status" className="text-sm font-medium text-[#14284b]">{q.draft ? <Out href={q.draft}>{t("Gmail 초안이 준비됐습니다. 열기", "Your Gmail draft is ready. Open it")}</Out> : t("저장했습니다. Gmail 초안을 만드는 중입니다 (1분쯤).", "Saved. Creating the Gmail draft (about a minute).")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {q.parentEmail && <button type="button" className={primary} disabled={busy} onClick={() => run("saving", { action: "save", ...mail })}>{state === "saving" ? t("저장 중…", "Saving…") : t("Gmail 초안으로 저장", "Save as Gmail draft")}</button>}
+              <button type="button" className={`${secondary} py-2.5`} onClick={copy}>{copied ? t("복사했습니다", "Copied") : t("내용 복사", "Copy message")}</button>
+              <button type="button" className={`${secondary} py-2.5`} disabled={busy} onClick={write}>{state === "writing" ? t("쓰는 중…", "Writing…") : t("다시 쓰기", "Write again")}</button>
+            </div>
+          )}
+        </>
+      )}
+      <Err code={error} />
+    </div>
+  );
+}
+
+const gmailSearch = (email) => `https://mail.google.com/mail/?authuser=dcho5055@gmail.com#search/${encodeURIComponent(`from:${email} OR to:${email}`)}`;
+
 function InquiryRow({ q, reload }) {
   const t = useT();
   const day = useDay();
@@ -451,7 +524,12 @@ function InquiryRow({ q, reload }) {
           <Text title={t("부모님 메모", "Parent's note")}>{q.notes}</Text>
           <Files list={q.files} />
           <Text title={t("AI 분석 초안", "AI analysis draft")}>{q.analysis}</Text>
-          <Out href={q.draft}>{t("부모님께 보낼 Gmail 초안 열기", "Open the Gmail draft to the parent")}</Out>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            {/* A draft link stops working once the draft is sent, so show it only while one is probably waiting. */}
+            {(q.followup || q.status === "New" || q.status === "Analyzing") && <Out href={q.draft}>{t("아직 안 보낸 Gmail 초안 열기", "Open the unsent Gmail draft")}</Out>}
+            {q.parentEmail && <Out href={gmailSearch(q.parentEmail)}>{t("주고받은 메일 보기", "See emails with this parent")}</Out>}
+          </div>
+          <MailWriter q={q} reload={reload} />
         </div>
       )}
     </div>
