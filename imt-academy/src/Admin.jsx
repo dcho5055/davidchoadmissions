@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import GoogleButton from "./GoogleButton.jsx";
+import { duration } from "./duration.js";
 
 const head = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.02em" };
 const input = "mt-1.5 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base text-[#14181f] outline-none focus:border-[#14284b] focus:ring-2 focus:ring-[#14284b]/15";
@@ -242,8 +243,8 @@ function Hours({ s, reload }) {
     <div className="mt-4 rounded-xl bg-[#f7f6f2] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-700">
-          <b className="text-[#14284b]">{t(`패키지 ${s.hours.left}시간 남음`, `${s.hours.left} package hours left`)}</b>{" "}
-          <span className="ml-1">{t(`총 ${s.hours.total}시간 중 ${s.hours.used}시간 사용`, `${s.hours.used} of ${s.hours.total} used`)}</span>
+          <b className="text-[#14284b]">{t(`패키지 ${duration(s.hours.left, true)} 남음`, `Package: ${duration(s.hours.left)} left`)}</b>{" "}
+          <span className="ml-1">{t(`총 ${duration(s.hours.total, true)} 중 ${duration(s.hours.used, true)} 사용`, `${duration(s.hours.used)} of ${duration(s.hours.total)} used`)}</span>
           {s.hours.left <= 2 && <span className="ml-2 font-semibold text-[#b5651d]">{t("곧 끝납니다. 연장을 안내하세요.", "Almost used up. Offer a renewal.")}</span>}
         </p>
         {!open && <button type="button" className={secondary} onClick={() => setOpen(true)}>{t("결석·당일 취소 차감", "Charge a missed lesson")}</button>}
@@ -436,7 +437,7 @@ function SessionRow({ s, name, reload }) {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="break-words font-semibold text-[#14284b]">{s.title}</p>
-          <p className="text-sm text-slate-500">{[name, day(s.date), s.minutes && t(`${s.minutes}분`, `${s.minutes} min`), s.sent && t("리포트 메일 보냄", "Report emailed")].filter(Boolean).join(", ")}</p>
+          <p className="text-sm text-slate-500">{[name, day(s.date), s.minutes && t(duration(s.minutes / 60, true), duration(s.minutes / 60)), s.sent && t("리포트 메일 보냄", "Report emailed")].filter(Boolean).join(", ")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {!s.show && <Tag>{t("비공개", "Hidden")}</Tag>}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import GoogleButton from "./GoogleButton.jsx";
+import { duration } from "./duration.js";
 
 const MAX_RAW = 3_000_000;
 const serif = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.025em" };
@@ -61,9 +62,9 @@ const T = {
     status: { New: "확인 전", Planned: "수업에 반영 예정", Done: "완료" },
     david: "선생님 메모",
     hours: "패키지 시간",
-    hoursLeft: (h) => `${h.left}시간 남았습니다`,
-    hoursUsed: (h) => `총 ${h.total}시간 중 ${h.used}시간 사용`,
-    minutes: (n) => `${n}분`,
+    hoursLeft: (h) => `${duration(h.left, true)} 남았습니다`,
+    hoursUsed: (h) => `총 ${duration(h.total, true)} 중 ${duration(h.used, true)} 사용`,
+    minutes: (n) => duration(n / 60, true),
     history: "수업 기록",
     noHistory: "아직 공개된 수업 기록이 없습니다.",
     topics: "배운 내용",
@@ -129,9 +130,9 @@ const T = {
     status: { New: "Not reviewed yet", Planned: "Planned for a lesson", Done: "Done" },
     david: "Note from Mr. Cho",
     hours: "Package hours",
-    hoursLeft: (h) => `${h.left} hours left`,
-    hoursUsed: (h) => `${h.used} of ${h.total} hours used`,
-    minutes: (n) => `${n} min`,
+    hoursLeft: (h) => `${duration(h.left)} left`,
+    hoursUsed: (h) => `${duration(h.used)} of ${duration(h.total)} used`,
+    minutes: (n) => duration(n / 60),
     history: "Lesson history",
     noHistory: "No lesson records yet.",
     topics: "What we covered",
