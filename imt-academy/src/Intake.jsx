@@ -110,9 +110,9 @@ export default function Intake({ c }) {
       const data = await res.json();
       if (!res.ok || !data.id) throw new Error(data.error || "save_failed");
       id = data.id;
-    } catch {
+    } catch (err) {
       setState("idle");
-      setError(c.errors.save);
+      setError(err.message === "bad_email" ? c.errors.email : c.errors.save);
       return;
     }
 
@@ -165,6 +165,11 @@ export default function Intake({ c }) {
             <h1 className="text-3xl text-[#14284b]" style={serif}>{c.done.title}</h1>
             <p className="mt-5 text-lg leading-8 text-slate-600">{c.done.text}</p>
             {fileErrors.map((n) => <p key={n} className="mt-3 text-sm text-[#b5651d]">{c.errors.file(n)}</p>)}
+            <div className="mt-8 rounded-2xl bg-[#fdf4ea] p-5">
+              <h2 className="font-semibold text-[#8a4a12]">{c.done.guideTitle}</h2>
+              <p className="mt-2 leading-7 text-slate-700">{c.done.guideText}</p>
+              <a href="/guide/" target="_blank" rel="noreferrer" className="mt-3 inline-block font-semibold text-[#14284b] underline underline-offset-2">{c.done.guideLink}</a>
+            </div>
             <a href={c.home} className="mt-8 inline-flex rounded-full bg-[#14284b] px-7 py-4 font-semibold text-white hover:bg-[#0e1d38]">{c.done.back}</a>
           </section>
         ) : (
@@ -185,6 +190,10 @@ export default function Intake({ c }) {
                   <Field id="school" text={c.f.school}><input id="school" className={input} onChange={set("school")} /></Field>
                   <Field id="course" text={c.f.course}><input id="course" className={input} placeholder={c.f.coursePh} onChange={set("course")} /></Field>
                   <Field id="teacher" text={c.f.teacher} optional={c.f.optional}><input id="teacher" className={input} onChange={set("teacher")} /></Field>
+                  <Field id="studentEmail" text={c.f.studentEmail} optional={c.f.optional}>
+                    <input id="studentEmail" type="email" className={input} autoComplete="off" onChange={set("studentEmail")} />
+                    <p className="mt-1 text-sm text-slate-500">{c.f.studentEmailHint}</p>
+                  </Field>
                 </div>
                 <div>
                   <p className={label}>{c.f.goal}</p>

@@ -11,6 +11,7 @@ export const intakeEn = {
   f: {
     student: "Student name", grade: "Grade", school: "School", course: "Math course", coursePh: "e.g. Algebra II Honors, AP Calculus BC",
     teacher: "Math teacher's name", optional: "optional",
+    studentEmail: "Student's Google email", studentEmailHint: "Lets your student sign in and upload class materials before each lesson.",
     goal: "What would you like help with?",
     goals: { "School grades": "School grades", "Upcoming test": "An upcoming test", SAT: "SAT Math", "AP exam": "AP exam", "Get ahead": "Getting ahead" },
     testDate: "Next test or quiz date", topics: "What will the next test cover?", topicsPh: "Chapter, unit, or topics — or upload the study guide above",
@@ -30,11 +31,15 @@ export const intakeEn = {
   errors: {
     required: "Please fill in the student's name, your name, and a phone number or email.",
     save: "Something went wrong. Please try again, or email dcho5055@gmail.com.",
+    email: "Please check the email addresses.",
     file: (name) => `“${name}” could not be uploaded. You can email it to dcho5055@gmail.com instead.`,
   },
   done: {
     title: "Thank you — I have everything.",
     text: "I'll review your student's tests and notes myself. Within 1–2 days you'll receive what I found, a suggested weekly schedule, my policies, and a link to book and pay for the first lesson.",
+    guideTitle: "For your student",
+    guideText: "Before each lesson, students upload their class notes together with the answers. I go through them and prepare the lesson around what they need. Please share this guide with your student.",
+    guideLink: "Open the student guide",
     back: "Back to IMT Academy",
   },
 };
@@ -51,6 +56,7 @@ export const intakeKo = {
   f: {
     student: "학생 이름", grade: "학년", school: "학교", course: "수강 중인 수학 과목", coursePh: "예: Algebra II Honors, AP Calculus BC",
     teacher: "학교 수학 선생님 이름", optional: "선택",
+    studentEmail: "학생 구글 이메일", studentEmailHint: "학생이 직접 로그인해서 수업 전에 학교 자료를 올릴 수 있습니다.",
     goal: "어떤 도움이 필요하신가요?",
     goals: { "School grades": "학교 성적", "Upcoming test": "다가오는 시험", SAT: "SAT 수학", "AP exam": "AP 시험", "Get ahead": "선행" },
     testDate: "다음 시험·퀴즈 날짜", topics: "다음 시험 범위", topicsPh: "챕터, 단원, 주제 — 또는 위에 시험 범위 자료를 올려 주세요",
@@ -70,11 +76,15 @@ export const intakeKo = {
   errors: {
     required: "학생 이름, 학부모 성함, 전화번호나 이메일을 적어 주세요.",
     save: "전송 중 문제가 생겼습니다. 다시 시도하시거나 dcho5055@gmail.com으로 보내 주세요.",
+    email: "이메일 주소를 확인해 주세요.",
     file: (name) => `“${name}” 파일을 올리지 못했습니다. dcho5055@gmail.com으로 따로 보내 주셔도 됩니다.`,
   },
   done: {
     title: "감사합니다. 자료 잘 받았습니다.",
     text: "보내 주신 시험지와 노트를 제가 직접 살펴보겠습니다. 1–2일 안에 분석 내용, 추천 수업 일정, 수업 규정, 그리고 첫 수업 예약·결제 링크를 보내 드리겠습니다.",
+    guideTitle: "학생에게 전해 주세요",
+    guideText: "매 수업 전에 학생이 학교 노트와 답을 같이 올리면, 제가 분석해서 그 내용에 맞춰 수업을 준비합니다. 학생용 안내를 전해 주세요.",
+    guideLink: "학생용 안내 열기 (영어)",
     back: "IMT Academy로 돌아가기",
   },
 };
