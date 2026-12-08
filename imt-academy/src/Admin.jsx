@@ -35,6 +35,8 @@ const ERR = {
   signed_out: ["로그인이 만료되었습니다. 새로고침해서 다시 로그인해 주세요.", "Your session expired. Refresh and sign in again."],
   write_failed: ["메일을 쓰지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not write the email. Please try again in a moment."],
   missing_text: ["제목과 내용을 적어 주세요.", "Enter a subject and message."],
+  missing_start: ["패키지 시작일을 넣어 주세요.", "Enter the package start date."],
+  missing_missed: ["날짜와 시간을 넣어 주세요.", "Enter the date and minutes."],
   offline: ["인터넷 연결을 확인해 주세요.", "Check your internet connection."],
   failed: ["저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not save. Please try again in a moment."],
 };
@@ -180,6 +182,7 @@ function StudentForm({ d, student, seed, reload, onClose }) {
   const [v, setV] = useState({
     name: s.name || "", grade: s.grade || "", school: s.school || "", course: s.course || "", parentName: s.parentName || "", parentEmail: s.parentEmail || "",
     parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true,
+    packageHours: s.packageHours || "", packageStart: s.packageStart || "",
     grantParent: !student, autoReport: student ? student.autoReport : true,
   });
   const { busy, error, save } = useSave(reload, onClose);
@@ -211,6 +214,10 @@ function StudentForm({ d, student, seed, reload, onClose }) {
         <Field label={t("캘린더 키워드", "Calendar keyword")} value={v.keyword} onChange={set("keyword")}
           hint={t("캘린더 수업 제목에 들어가는 이름. 새 학생은 비워 두면 이름 첫 단어를 씁니다.", "The name used in calendar lesson titles. If left empty, a new student's first name is used.")} />
         <Select label={t("리포트·포털 언어", "Report and portal language")} value={v.lang} onChange={set("lang")} options={{ Korean: ["한국어", "Korean"], English: ["영어", "English"] }} />
+        <Field label={t("패키지 구매 시간 (총)", "Package hours bought (total)")} type="number" min="0" step="0.5" value={v.packageHours} onChange={set("packageHours")}
+          hint={t("단건 결제면 비워 두세요. 20시간을 또 사면 40으로 바꾸세요.", "Leave empty if they pay per lesson. If they buy 20 more, change it to 40.")} />
+        <Field label={t("패키지 시작일 (미국 날짜)", "Package start (US date)")} type="date" value={v.packageStart} onChange={set("packageStart")}
+          hint={t("이 날짜부터 한 수업 시간을 뺍니다.", "Lessons from this date use package time.")} />
       </div>
       <div className="space-y-2.5">
         {parentAllowed && <p className="text-sm text-slate-600">{t("이 부모님 이메일은 포털 로그인이 허용되어 있습니다.", "This parent email can already sign in to the portal.")}</p>}
@@ -225,7 +232,38 @@ function StudentForm({ d, student, seed, reload, onClose }) {
   );
 }
 
-function StudentRow({ d, s, onEdit }) {
+// Package balance, plus a way to charge a missed lesson.
+function Hours({ s, reload }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ day: "", minutes: 60 });
+  const { busy, error, save } = useSave(reload, () => setOpen(false));
+  return (
+    <div className="mt-4 rounded-xl bg-[#f7f6f2] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-700">
+          <b className="text-[#14284b]">{t(`패키지 ${s.hours.left}시간 남음`, `${s.hours.left} package hours left`)}</b>{" "}
+          <span className="ml-1">{t(`총 ${s.hours.total}시간 중 ${s.hours.used}시간 사용`, `${s.hours.used} of ${s.hours.total} used`)}</span>
+          {s.hours.left <= 2 && <span className="ml-2 font-semibold text-[#b5651d]">{t("곧 끝납니다. 연장을 안내하세요.", "Almost used up. Offer a renewal.")}</span>}
+        </p>
+        {!open && <button type="button" className={secondary} onClick={() => setOpen(true)}>{t("결석·당일 취소 차감", "Charge a missed lesson")}</button>}
+      </div>
+      {open && (
+        <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); save({ action: "missed", student: s.id, ...v }, t("시간을 차감했습니다.", "Time charged.")); }}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("수업 날짜 (미국 날짜)", "Lesson date (US date)")} type="date" required value={v.day} onChange={(e) => setV({ ...v, day: e.target.value })} />
+            <Field label={t("차감할 시간 (분)", "Minutes to charge")} type="number" min="5" step="5" required value={v.minutes} onChange={(e) => setV({ ...v, minutes: e.target.value })} />
+          </div>
+          <p className="text-sm text-slate-600">{t("부모님 포털의 수업 기록에도 나옵니다.", "This also appears in the parent's lesson history.")}</p>
+          <Err code={error} />
+          <Buttons busy={busy} submit={t("차감", "Charge")} onClose={() => setOpen(false)} />
+        </form>
+      )}
+    </div>
+  );
+}
+
+function StudentRow({ d, s, reload, onEdit }) {
   const t = useT();
   const emails = studentLogins(d, s.id).map((l) => l.email);
   return (
@@ -240,6 +278,7 @@ function StudentRow({ d, s, onEdit }) {
         <Fact label={t("부모님", "Parent")}>{[s.parentName, s.parentEmail, s.parentPhone].filter(Boolean).map((x) => <span key={x} className="block">{x}</span>)}</Fact>
         <Fact label={t("리포트 자동 발송", "Automatic report")}>{s.autoReport ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
       </dl>
+      {s.hours && <Hours s={s} reload={reload} />}
       {s.active && (
         <p className="mt-3 text-sm text-slate-600">
           {emails.length ? (
@@ -267,7 +306,7 @@ function Students({ d, reload }) {
       {edit === "new" ? <div className={panel}><StudentForm d={d} reload={reload} onClose={close} /></div> : <button className={primary} onClick={() => setEdit("new")}>{t("새 학생 등록", "Add student")}</button>}
       {groups.map(([title, note, list]) => (
         <Section key={title} title={title} note={note}>
-          {list.map((s) => (edit === s.id ? <StudentForm key={s.id} d={d} student={s} reload={reload} onClose={close} /> : <StudentRow key={s.id} d={d} s={s} onEdit={() => setEdit(s.id)} />))}
+          {list.map((s) => (edit === s.id ? <StudentForm key={s.id} d={d} student={s} reload={reload} onClose={close} /> : <StudentRow key={s.id} d={d} s={s} reload={reload} onEdit={() => setEdit(s.id)} />))}
         </Section>
       ))}
     </div>
@@ -397,7 +436,7 @@ function SessionRow({ s, name, reload }) {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="break-words font-semibold text-[#14284b]">{s.title}</p>
-          <p className="text-sm text-slate-500">{[name, day(s.date), s.sent && t("리포트 메일 보냄", "Report emailed")].filter(Boolean).join(", ")}</p>
+          <p className="text-sm text-slate-500">{[name, day(s.date), s.minutes && t(`${s.minutes}분`, `${s.minutes} min`), s.sent && t("리포트 메일 보냄", "Report emailed")].filter(Boolean).join(", ")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {!s.show && <Tag>{t("비공개", "Hidden")}</Tag>}
@@ -410,6 +449,7 @@ function SessionRow({ s, name, reload }) {
           <Field area label={t("배운 내용", "Topics covered")} value={v.topics} onChange={set("topics")} />
           <Field area label={t("보완할 점", "To work on")} value={v.struggles} onChange={set("struggles")} />
           <Field area label={t("다음 수업까지 할 일", "Before the next lesson")} value={v.homework} onChange={set("homework")} />
+          <Field label={t("수업 시간 (분)", "Lesson time (minutes)")} type="number" min="0" step="5" value={v.minutes} onChange={set("minutes")} hint={t("패키지 학생은 이 시간이 차감됩니다.", "Package students are charged this time.")} />
           <Field label={t("다음 수업", "Next lesson")} value={v.next} onChange={set("next")} />
           <Field area label={t("부모님 리포트", "Parent report")} rows={12} value={v.report} onChange={set("report")} />
           <Check label={t("학생·부모님 포털에 공개", "Show in the student and parent portal")} checked={v.show} onChange={(x) => setV((o) => ({ ...o, show: x }))} />

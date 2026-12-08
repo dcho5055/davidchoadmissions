@@ -60,6 +60,10 @@ const T = {
     myRequests: "보낸 요청",
     status: { New: "확인 전", Planned: "수업에 반영 예정", Done: "완료" },
     david: "선생님 메모",
+    hours: "패키지 시간",
+    hoursLeft: (h) => `${h.left}시간 남았습니다`,
+    hoursUsed: (h) => `총 ${h.total}시간 중 ${h.used}시간 사용`,
+    minutes: (n) => `${n}분`,
     history: "수업 기록",
     noHistory: "아직 공개된 수업 기록이 없습니다.",
     topics: "배운 내용",
@@ -124,6 +128,10 @@ const T = {
     myRequests: "Your requests",
     status: { New: "Not reviewed yet", Planned: "Planned for a lesson", Done: "Done" },
     david: "Note from Mr. Cho",
+    hours: "Package hours",
+    hoursLeft: (h) => `${h.left} hours left`,
+    hoursUsed: (h) => `${h.used} of ${h.total} hours used`,
+    minutes: (n) => `${n} min`,
     history: "Lesson history",
     noHistory: "No lesson records yet.",
     topics: "What we covered",
@@ -185,7 +193,7 @@ function Session({ s, c, lang }) {
   const [open, setOpen] = useState(false);
   return (
     <article className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
-      <p className="text-sm text-slate-500">{fmtDate(s.date, lang)}</p>
+      <p className="text-sm text-slate-500">{fmtDate(s.date, lang)}{s.minutes ? ` · ${c.minutes(s.minutes)}` : ""}</p>
       <h3 className="mt-1 text-lg text-[#14284b]" style={serif}>{s.title}</h3>
       <div className="mt-4 space-y-4">
         <Block title={c.topics} text={s.topics} />
@@ -408,6 +416,14 @@ export default function Portal() {
             )}
             {(data.student.school || data.student.course) && (
               <p className="mt-2 text-slate-500">{[data.student.course, data.student.school].filter(Boolean).join(" · ")}</p>
+            )}
+
+            {data.hours && (
+              <section className="mt-8 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold text-slate-500">{c.hours}</h2>
+                <p className="mt-1 text-2xl text-[#14284b]" style={serif}>{c.hoursLeft(data.hours)}</p>
+                <p className="mt-1 text-slate-600">{c.hoursUsed(data.hours)}</p>
+              </section>
             )}
 
             <section className="mt-10 rounded-3xl bg-white p-6 shadow-sm sm:p-8">

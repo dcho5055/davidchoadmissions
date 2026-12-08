@@ -1,6 +1,7 @@
 /* global Buffer */
 import { timingSafeEqual } from "node:crypto";
 import { BASE_ID, airtable, json } from "./_airtable.js";
+import { packageHours } from "./_hours.js";
 import { GOOGLE_CLIENT_ID, adminCookie, isAdmin, sign, verifyGoogle } from "./_auth.js";
 
 // Student/parent portal at imtacademy.net/portal/ — sign in with Google.
@@ -73,19 +74,22 @@ function me(login) {
   return { email: f.Login, name: f.Name || "", role: f.Role || "", active: Boolean(f.Active), ...(f["Google user ID"] && isAdmin(f.Login) ? { admin: true } : {}) };
 }
 
-async function studentData(st) {
+async function studentData(st, role) {
   const s = st.fields;
   const [sessions, requests] = await Promise.all([
-    byIds(T.sessions, s.Sessions, "{Show in portal}"),
+    byIds(T.sessions, s.Sessions),
     byIds(T.requests, s.Requests),
   ]);
   return {
     student: { id: st.id, name: s.Student, school: s.School || "", course: s.Course || "", lang: s["Portal language"] === "English" ? "en" : "ko" },
+    hours: role === "Student" ? null : packageHours(s, sessions), // hidden lessons still use package time
     sessions: sessions
+      .filter((r) => r.fields["Show in portal"])
       .map((r) => ({
         id: r.id,
         date: r.fields.Date || r.createdTime,
         title: r.fields.Session || "",
+        minutes: r.fields.Minutes || 0,
         topics: r.fields["Topics covered"] || "",
         struggles: r.fields.Struggles || "",
         homework: r.fields["Next steps - Student"] || "",
@@ -122,7 +126,7 @@ export async function GET(request) {
     if (!students.length) return json({ me: me(login), pending: true, signupNote: login.fields["Sign-up note"] || "" });
     const want = url.searchParams.get("s");
     const st = students.find((s) => s.id === want) || students[0];
-    return json({ me: me(login), students: students.map((s) => ({ id: s.id, name: s.fields.Student })), data: await studentData(st) });
+    return json({ me: me(login), students: students.map((s) => ({ id: s.id, name: s.fields.Student })), data: await studentData(st, login.fields.Role) });
   } catch (e) {
     console.error(e);
     return json({ error: "server_error" }, 502);
