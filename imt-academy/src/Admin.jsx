@@ -519,10 +519,10 @@ export default function Admin() {
           {d && (
             <>
               <h1 className="text-3xl text-[#14284b]" style={head}>{t("관리자", "Admin")}</h1>
-              <nav className="-mx-4 mt-5 flex gap-6 overflow-x-auto border-b border-black/10 px-4 sm:mx-0 sm:px-0">
+              <nav className="-mx-4 mt-5 flex gap-6 overflow-x-auto overflow-y-hidden border-b border-black/10 px-4 sm:mx-0 sm:px-0">
                 {TABS.map(([k, ko, en]) => (
                   <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setNotice(""); }}
-                    className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm font-semibold ${tab === k ? "border-[#14284b] text-[#14284b]" : "border-transparent text-slate-500 hover:text-[#14284b]"}`}>
+                    className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm font-semibold ${tab === k ? "border-[#14284b] text-[#14284b]" : "border-transparent text-slate-500 hover:text-[#14284b]"}`}>
                     {t(ko, en)}{k === "todo" && open > 0 && <span className="ml-1.5 rounded-full bg-[#b5651d] px-1.5 py-0.5 text-xs text-white">{open}</span>}
                   </button>
                 ))}
