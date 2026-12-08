@@ -1,49 +1,73 @@
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import GoogleButton from "./GoogleButton.jsx";
 
-const head = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.025em" };
+const head = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.02em" };
 const input = "mt-1.5 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base text-[#14181f] outline-none focus:border-[#14284b] focus:ring-2 focus:ring-[#14284b]/15";
 const primary = "rounded-full bg-[#14284b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0e1d38] disabled:opacity-60";
-const secondary = "rounded-full border border-black/15 bg-white px-4 py-2 text-sm font-semibold text-[#14284b] hover:border-[#14284b] disabled:opacity-60";
-const card = "rounded-2xl bg-white p-5 shadow-sm sm:p-6";
+const secondary = "shrink-0 rounded-full border border-black/15 bg-white px-4 py-1.5 text-sm font-semibold text-[#14284b] hover:border-[#14284b] disabled:opacity-60";
+const panel = "divide-y divide-black/5 overflow-hidden rounded-2xl bg-white shadow-sm";
+const row = "px-5 py-4 sm:px-6";
 
-const G = {
-  googleMissing: "구글 로그인 설정을 찾지 못했습니다.",
-  googleFail: "구글 로그인에 실패했습니다. 다시 시도해 주세요.",
-  mismatch: "이 구글 계정은 관리자가 아닙니다. dcho5055@gmail.com으로 로그인해 주세요.",
+// ---------- language: t("한국어", "English") ----------
+const Lang = createContext("ko");
+const useT = () => {
+  const lang = useContext(Lang);
+  return (ko, en) => (lang === "ko" ? ko : en);
+};
+const LANG_KEY = "imt-admin-lang";
+function savedLang() {
+  try {
+    return localStorage.getItem(LANG_KEY) === "en" ? "en" : "ko";
+  } catch {
+    return "ko";
+  }
+}
+const GOOGLE = {
+  ko: { googleMissing: "구글 로그인 설정을 찾지 못했습니다.", googleFail: "구글 로그인에 실패했습니다. 다시 시도해 주세요.", mismatch: "이 구글 계정은 관리자가 아닙니다. dcho5055@gmail.com으로 로그인해 주세요." },
+  en: { googleMissing: "Google sign-in isn't set up.", googleFail: "Google sign-in failed. Please try again.", mismatch: "This Google account is not the admin. Sign in with dcho5055@gmail.com." },
 };
 const ERR = {
-  missing_name: "학생 이름을 적어 주세요.",
-  bad_email: "이메일 주소를 확인해 주세요.",
-  same_email: "학생과 부모님 이메일이 같습니다. 부모님 칸에만 적어 주세요.",
-  missing_student: "연결할 학생을 먼저 선택해 주세요.",
-  login_exists: "이미 등록된 이메일입니다. 아래 목록에서 수정해 주세요.",
-  signed_out: "로그인이 만료되었습니다. 새로고침해서 다시 로그인해 주세요.",
+  missing_name: ["학생 이름을 적어 주세요.", "Enter the student's name."],
+  bad_email: ["이메일 주소를 확인해 주세요.", "Check the email address."],
+  same_email: ["학생과 부모님 이메일이 같습니다. 부모님 칸에만 적어 주세요.", "The student and parent emails are the same. Enter it only for the parent."],
+  missing_student: ["연결할 학생을 먼저 선택해 주세요.", "Select a student first."],
+  login_exists: ["이미 등록된 이메일입니다. 목록에서 수정해 주세요.", "This email is already registered. Edit it in the list."],
+  signed_out: ["로그인이 만료되었습니다. 새로고침해서 다시 로그인해 주세요.", "Your session expired. Refresh and sign in again."],
+  offline: ["인터넷 연결을 확인해 주세요.", "Check your internet connection."],
+  failed: ["저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not save. Please try again in a moment."],
 };
-const ROLE = { Parent: "부모님", Student: "학생" };
-const REQ = { New: "확인 전", Planned: "수업에 반영 예정", Done: "완료" };
-const INQ = { New: "새 문의", Analyzing: "분석 중", "Proposal sent": "제안 보냄", "Trial booked": "수업 예약", Enrolled: "등록", "Not a fit": "진행 안 함" };
-const TABS = [["todo", "할 일"], ["students", "학생"], ["logins", "로그인"], ["requests", "학생 요청"], ["sessions", "수업 기록"], ["inquiries", "문의"]];
-
-const day = (iso) => {
-  const d = new Date(iso);
-  return isNaN(d) ? "" : d.toLocaleDateString("ko-KR", { year: "numeric", month: "short", day: "numeric" });
+const ROLE = { Parent: ["부모님", "Parent"], Student: ["학생", "Student"] };
+const REQ = { New: ["확인 전", "New"], Planned: ["수업에 반영 예정", "Planned"], Done: ["완료", "Done"] };
+const INQ = {
+  New: ["새 문의", "New"], Analyzing: ["분석 중", "Analyzing"], "Proposal sent": ["제안 보냄", "Proposal sent"],
+  "Trial booked": ["수업 예약", "Lesson booked"], Enrolled: ["등록", "Enrolled"], "Not a fit": ["진행 안 함", "Not a fit"],
 };
+const TABS = [["todo", "할 일", "To do"], ["students", "학생", "Students"], ["sessions", "수업 기록", "Lessons"], ["requests", "학생 요청", "Requests"], ["inquiries", "문의", "Inquiries"], ["logins", "로그인", "Logins"]];
 
+function useDay() {
+  const lang = useContext(Lang);
+  return (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { year: "numeric", month: "short", day: "numeric" });
+  };
+}
+
+// Throws an Error whose message is a key of ERR.
 async function post(body) {
   let res;
   try {
     res = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
   } catch {
-    throw new Error("인터넷 연결을 확인해 주세요.");
+    throw new Error("offline");
   }
   const d = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(ERR[d.error] || "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  if (!res.ok) throw new Error(ERR[d.error] ? d.error : "failed");
   return d;
 }
 
 // Runs a save, then reloads the page data. Keeps the form open with a message if it fails.
 function useSave(reload, after) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function save(body, done) {
@@ -51,7 +75,7 @@ function useSave(reload, after) {
     setError("");
     try {
       const d = await post(body);
-      await reload(d.warning ? "학생은 저장했지만 포털 로그인은 만들지 못했습니다. ‘로그인’ 탭에서 추가해 주세요." : done);
+      await reload(d.warning ? t("학생은 저장했지만 포털 로그인은 만들지 못했습니다. ‘로그인’에서 추가해 주세요.", "The student was saved, but the portal login was not created. Add it under Logins.") : done);
       after?.();
     } catch (e) {
       setError(e.message);
@@ -61,6 +85,7 @@ function useSave(reload, after) {
   return { busy, error, save };
 }
 
+// ---------- small pieces ----------
 function Field({ label, hint, area, ...p }) {
   return (
     <label className="block text-sm font-semibold text-[#14284b]">
@@ -71,261 +96,362 @@ function Field({ label, hint, area, ...p }) {
   );
 }
 function Select({ label, options, ...p }) {
+  const t = useT();
   return (
     <label className="block text-sm font-semibold text-[#14284b]">
       {label}
       <select className={`${input} font-normal`} {...p}>
-        {Object.entries(options).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        {Object.entries(options).map(([k, v]) => <option key={k} value={k}>{t(...v)}</option>)}
       </select>
     </label>
   );
 }
 function Check({ label, checked, onChange }) {
   return (
-    <label className="flex items-center gap-2.5 text-sm text-slate-700">
-      <input type="checkbox" className="h-4 w-4 accent-[#14284b]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex items-start gap-2.5 text-sm leading-5 text-slate-700">
+      <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#14284b]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
 }
-const Err = ({ text }) => (text ? <p role="alert" className="text-sm font-medium text-[#b5351d]">{text}</p> : null);
-const Badge = ({ on, children }) => <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${on ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"}`}>{children}</span>;
+function Err({ code }) {
+  const t = useT();
+  return code ? <p role="alert" className="text-sm font-medium text-[#b5351d]">{t(...(ERR[code] || ERR.failed))}</p> : null;
+}
+function Buttons({ busy, submit, onClose, children }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button className={primary} disabled={busy}>{busy ? t("저장 중…", "Saving…") : submit}</button>
+      {children}
+      {onClose && <button type="button" className={`${secondary} py-2.5`} onClick={onClose}>{t("취소", "Cancel")}</button>}
+    </div>
+  );
+}
 const Empty = ({ children }) => <p className="rounded-2xl border border-dashed border-black/15 p-6 text-slate-500">{children}</p>;
-const Text = ({ title, children }) => (children ? <div><p className="text-sm font-semibold text-[#14284b]">{title}</p><p className="mt-1 whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{children}</p></div> : null);
+const Text = ({ title, children }) => (children ? <div><p className="text-sm font-semibold text-[#14284b]">{title}</p><p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{children}</p></div> : null);
 const Out = ({ href, children }) => (/^https:\/\//.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#b5651d] hover:underline">{children}</a> : null);
 const Files = ({ list }) => (list.length ? <div className="flex flex-wrap gap-x-4 gap-y-1">{list.map((f, i) => <Out key={i} href={f.url}>{f.name}</Out>)}</div> : null);
+const Fact = ({ label, children }) => <div className="min-w-0"><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-0.5 break-words text-sm text-[#14181f]">{children?.length ? children : "–"}</dd></div>;
+const Tag = ({ children }) => <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{children}</span>;
+function Section({ title, note, children }) {
+  return (
+    <section>
+      <h2 className="text-base text-[#14284b]" style={head}>{title}</h2>
+      {note && <p className="mt-0.5 text-sm text-slate-500">{note}</p>}
+      <div className={`${panel} mt-3`}>{children}</div>
+    </section>
+  );
+}
 
+// ---------- students ----------
 function StudentForm({ student, seed, reload, onClose }) {
+  const t = useT();
   const s = student || seed || {};
   const [v, setV] = useState({
     name: s.name || "", grade: s.grade || "", school: s.school || "", course: s.course || "", parentName: s.parentName || "", parentEmail: s.parentEmail || "",
-    parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true, grantParent: !student, autoReport: student ? student.autoReport : true,
+    parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true,
+    grantParent: !student, autoReport: student ? student.autoReport : true,
   });
   const { busy, error, save } = useSave(reload, onClose);
   const set = (k) => (e) => setV((o) => ({ ...o, [k]: e.target.value }));
+  const flag = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
   return (
-    <form className={`${card} space-y-5`} onSubmit={(e) => { e.preventDefault(); save({ action: "student", id: student?.id, ...v }, student ? "학생 정보를 저장했습니다." : "학생을 등록했습니다."); }}>
-      <h3 className="text-lg text-[#14284b]" style={head}>{student ? `${student.name} 수정` : "새 학생 등록"}</h3>
+    <form className={`${row} space-y-5`} onSubmit={(e) => { e.preventDefault(); save({ action: "student", id: student?.id, ...v }, student ? t("학생 정보를 저장했습니다.", "Student saved.") : t("학생을 등록했습니다.", "Student added.")); }}>
+      <h3 className="text-lg text-[#14284b]" style={head}>{student ? student.name : t("새 학생 등록", "New student")}</h3>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="학생 이름" value={v.name} onChange={set("name")} required />
-        <Field label="학년" value={v.grade} onChange={set("grade")} />
-        <Field label="학교" value={v.school} onChange={set("school")} />
-        <Field label="과목" value={v.course} onChange={set("course")} placeholder="예: Geometry" />
-        <Field label="부모님 이름" value={v.parentName} onChange={set("parentName")} />
-        <Field label="부모님 전화" type="tel" value={v.parentPhone} onChange={set("parentPhone")} />
-        <Field label="부모님 이메일" type="email" value={v.parentEmail} onChange={set("parentEmail")} />
-        <Field label={student ? "학생 로그인 추가 (구글 이메일)" : "학생 이메일 (구글)"} type="email" value={v.studentEmail} onChange={set("studentEmail")} hint="적으면 학생도 포털에 바로 로그인할 수 있습니다." />
-        <Field label="캘린더 키워드" value={v.keyword} onChange={set("keyword")} hint="캘린더와 Zoom 수업 제목에 들어가는 이름. 새 학생은 비워 두면 이름 첫 단어를 씁니다." />
-        <Select label="포털 언어" value={v.lang} onChange={set("lang")} options={{ Korean: "한국어", English: "English" }} />
+        <Field label={t("학생 이름", "Student name")} value={v.name} onChange={set("name")} required />
+        <Field label={t("과목", "Course")} value={v.course} onChange={set("course")} placeholder="Geometry" />
+        <Field label={t("학년", "Grade")} value={v.grade} onChange={set("grade")} />
+        <Field label={t("학교", "School")} value={v.school} onChange={set("school")} />
+        <Field label={t("부모님 이름", "Parent name")} value={v.parentName} onChange={set("parentName")} />
+        <Field label={t("부모님 전화", "Parent phone")} type="tel" value={v.parentPhone} onChange={set("parentPhone")} />
+        <Field label={t("부모님 이메일", "Parent email")} type="email" value={v.parentEmail} onChange={set("parentEmail")} />
+        <Field label={student ? t("학생 로그인 추가 (구글 이메일)", "Add student login (Google email)") : t("학생 이메일 (구글)", "Student email (Google)")} type="email" value={v.studentEmail} onChange={set("studentEmail")}
+          hint={t("적으면 학생도 포털에 바로 로그인할 수 있습니다.", "The student can sign in to the portal right away.")} />
+        <Field label={t("캘린더 키워드", "Calendar keyword")} value={v.keyword} onChange={set("keyword")}
+          hint={t("캘린더 수업 제목에 들어가는 이름. 새 학생은 비워 두면 이름 첫 단어를 씁니다.", "The name used in calendar lesson titles. If left empty, a new student's first name is used.")} />
+        <Select label={t("리포트·포털 언어", "Report and portal language")} value={v.lang} onChange={set("lang")} options={{ Korean: ["한국어", "Korean"], English: ["영어", "English"] }} />
       </div>
       <div className="space-y-2.5">
-        {v.parentEmail && <Check label="이 부모님 이메일로 포털 로그인 허용" checked={v.grantParent} onChange={(x) => setV((o) => ({ ...o, grantParent: x }))} />}
-        <Check label="수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)" checked={v.autoReport} onChange={(x) => setV((o) => ({ ...o, autoReport: x }))} />
-        {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">부모님 이메일을 넣어야 리포트가 발송됩니다.</p>}
-        <Check label="현재 수업 중인 학생 (끄면 포털에서 이 학생이 보이지 않습니다)" checked={v.active} onChange={(x) => setV((o) => ({ ...o, active: x }))} />
+        {v.parentEmail && <Check label={t("이 부모님 이메일로 포털 로그인 허용", "Let this parent email sign in to the portal")} checked={v.grantParent} onChange={flag("grantParent")} />}
+        <Check label={t("수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)", "Email the lesson report to the parents automatically (sent without your review)")} checked={v.autoReport} onChange={flag("autoReport")} />
+        {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">{t("부모님 이메일을 넣어야 리포트가 발송됩니다.", "Add a parent email so the report can be sent.")}</p>}
+        <Check label={t("현재 학생 (끄면 포털에서 이 학생이 보이지 않습니다)", "Current student (turn off to hide this student in the portal)")} checked={v.active} onChange={flag("active")} />
       </div>
-      <Err text={error} />
-      <div className="flex gap-2">
-        <button className={primary} disabled={busy}>{busy ? "저장 중…" : student ? "저장" : "학생 등록"}</button>
-        <button type="button" className={secondary} onClick={onClose}>취소</button>
-      </div>
+      <Err code={error} />
+      <Buttons busy={busy} submit={student ? t("저장", "Save") : t("학생 등록", "Add student")} onClose={onClose} />
     </form>
   );
 }
 
+function StudentRow({ s, onEdit }) {
+  const t = useT();
+  return (
+    <div className={row}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="min-w-0 break-words text-lg text-[#14284b]" style={head}>{s.name}</h3>
+        <button className={secondary} aria-label={`${s.name} ${t("수정", "edit")}`} onClick={onEdit}>{t("수정", "Edit")}</button>
+      </div>
+      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.5fr_8rem]">
+        <Fact label={t("과목", "Course")}>{s.course}</Fact>
+        <Fact label={t("학교·학년", "School and grade")}>{[s.school, s.grade].filter(Boolean).join(", ")}</Fact>
+        <Fact label={t("부모님", "Parent")}>{[s.parentName, s.parentEmail, s.parentPhone].filter(Boolean).map((x) => <span key={x} className="block">{x}</span>)}</Fact>
+        <Fact label={t("리포트 자동 발송", "Automatic report")}>{s.autoReport ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
+      </dl>
+    </div>
+  );
+}
+
+function Students({ d, reload }) {
+  const t = useT();
+  const [edit, setEdit] = useState("");
+  const close = () => setEdit("");
+  // Families from the intake form stay under "inquiry" until a lesson is recorded or the inquiry is marked enrolled.
+  const waiting = (s) => s.inquiry && d.inquiries.some((q) => q.id === s.inquiry && q.status !== "Enrolled") && !d.sessions.some((x) => x.student === s.id);
+  const groups = [
+    [t("수업 중", "Current students"), "", d.students.filter((s) => s.active && !waiting(s))],
+    [t("상담 중", "Not enrolled yet"), t("신청서를 냈지만 아직 등록하지 않은 학생입니다. ‘문의’에서 등록으로 바꾸면 위로 옮겨집니다.", "They sent the request form but haven't enrolled. Set the inquiry to Enrolled to move them up."), d.students.filter((s) => s.active && waiting(s))],
+    [t("종료", "Past students"), "", d.students.filter((s) => !s.active)],
+  ].filter(([, , list]) => list.length);
+  return (
+    <div className="space-y-8">
+      {edit === "new" ? <div className={panel}><StudentForm reload={reload} onClose={close} /></div> : <button className={primary} onClick={() => setEdit("new")}>{t("새 학생 등록", "Add student")}</button>}
+      {groups.map(([title, note, list]) => (
+        <Section key={title} title={title} note={note}>
+          {list.map((s) => (edit === s.id ? <StudentForm key={s.id} student={s} reload={reload} onClose={close} /> : <StudentRow key={s.id} s={s} onEdit={() => setEdit(s.id)} />))}
+        </Section>
+      ))}
+    </div>
+  );
+}
+
+// ---------- logins ----------
 function LoginForm({ login, students, reload, onClose, onNewStudent }) {
-  const pending = login && !login.active;
+  const t = useT();
+  const approving = login && !login.active;
   const [v, setV] = useState({ email: "", name: login?.name || "", role: login?.role || "Parent", students: login?.students || [], active: true });
   const { busy, error, save } = useSave(reload, onClose);
   const toggle = (id) => setV((o) => ({ ...o, students: o.students.includes(id) ? o.students.filter((x) => x !== id) : [...o.students, id] }));
   return (
-    <form className={`${card} space-y-5`} onSubmit={(e) => { e.preventDefault(); save({ action: "login", id: login?.id, ...v }, pending ? "승인했습니다." : "로그인 정보를 저장했습니다."); }}>
-      <h3 className="break-words text-lg text-[#14284b]" style={head}>{login ? login.email : "로그인 추가"}</h3>
-      {login?.note && <Text title="가입할 때 쓴 내용">{login.note}</Text>}
+    <form className={`${row} space-y-5`} onSubmit={(e) => { e.preventDefault(); save({ action: "login", id: login?.id, ...v }, approving ? t("승인했습니다.", "Approved.") : t("로그인 정보를 저장했습니다.", "Login saved.")); }}>
+      <h3 className="break-words text-lg text-[#14284b]" style={head}>{login ? login.email : t("로그인 추가", "Add login")}</h3>
+      {login?.note && <Text title={t("가입할 때 쓴 내용", "Sign-up note")}>{login.note}</Text>}
       <div className="grid gap-4 sm:grid-cols-2">
-        {!login && <Field label="구글 이메일" type="email" required value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} />}
-        <Field label="이름" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
-        <Select label="구분" value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} options={ROLE} />
+        {!login && <Field label={t("구글 이메일", "Google email")} type="email" required value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} />}
+        <Field label={t("이름", "Name")} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+        <Select label={t("구분", "Who is this?")} value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} options={ROLE} />
       </div>
       <fieldset>
-        <legend className="text-sm font-semibold text-[#14284b]">볼 수 있는 학생</legend>
-        <p className="mt-1 text-sm text-slate-500">본인 또는 자녀만 선택하세요. 선택한 학생의 수업 기록과 리포트가 모두 보입니다.</p>
-        <div className="mt-2 space-y-2">
-          {students.map((s) => <Check key={s.id} label={s.active ? s.name : `${s.name} (수업 종료)`} checked={v.students.includes(s.id)} onChange={() => toggle(s.id)} />)}
-        </div>
-        {pending && <button type="button" className="mt-3 text-sm font-semibold text-[#b5651d] hover:underline" onClick={onNewStudent}>목록에 없으면 새 학생으로 등록</button>}
+        <legend className="text-sm font-semibold text-[#14284b]">{t("누구의 기록을 보나요?", "Whose records can they see?")}</legend>
+        <p className="mt-1 text-sm text-slate-500">{t("본인 또는 자녀만 선택하세요. 선택한 학생의 수업 기록과 리포트가 모두 보입니다.", "Select only themselves or their own child. They will see all lesson records and reports.")}</p>
+        <div className="mt-3 space-y-2">{students.map((s) => <Check key={s.id} label={s.name} checked={v.students.includes(s.id)} onChange={() => toggle(s.id)} />)}</div>
+        {approving && <button type="button" className="mt-3 text-sm font-semibold text-[#b5651d] hover:underline" onClick={onNewStudent}>{t("목록에 없으면 새 학생으로 등록", "Not listed? Add as a new student")}</button>}
       </fieldset>
-      <Err text={error} />
-      <div className="flex flex-wrap gap-2">
-        <button className={primary} disabled={busy}>{busy ? "저장 중…" : pending ? "승인" : "저장"}</button>
-        {login?.active && <button type="button" className={secondary} disabled={busy} onClick={() => save({ action: "login", id: login.id, ...v, active: false }, "로그인을 중지했습니다.")}>로그인 중지</button>}
-        <button type="button" className={secondary} onClick={onClose}>취소</button>
-      </div>
+      <Err code={error} />
+      <Buttons busy={busy} submit={approving ? t("승인", "Approve") : t("저장", "Save")} onClose={onClose}>
+        {login?.active && <button type="button" className={`${secondary} py-2.5`} disabled={busy} onClick={() => save({ action: "login", id: login.id, ...v, active: false }, t("로그인을 중지했습니다.", "Login stopped."))}>{t("로그인 중지", "Stop login")}</button>}
+      </Buttons>
     </form>
   );
 }
 
 function LoginRow({ login, students, reload }) {
+  const t = useT();
+  const day = useDay();
   const [mode, setMode] = useState("");
-  const names = login.students.map((id) => students.find((s) => s.id === id)?.name).filter(Boolean).join(", ");
-  if (login.admin) {
-    return (
-      <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-        <div className="min-w-0">
-          <p className="break-words font-semibold text-[#14284b]">{login.name || login.email}</p>
-          <p className="break-words text-sm text-slate-500">{login.email} · 모든 학생을 관리합니다</p>
-        </div>
-        <span className="rounded-full bg-[#14284b] px-3 py-1.5 text-xs font-semibold text-white">관리자</span>
-      </div>
-    );
-  }
   if (mode === "edit") return <LoginForm login={login} students={students} reload={reload} onClose={() => setMode("")} onNewStudent={() => setMode("new")} />;
   if (mode === "new") {
     const name = login.note.match(/^Student name: (.*)$/m)?.[1]?.trim() || (login.role === "Student" ? login.name : "");
     const seed = login.role === "Student" ? { name, studentEmail: login.email } : { name, parentName: login.name, parentEmail: login.email };
     return <StudentForm seed={seed} reload={reload} onClose={() => setMode("")} />;
   }
+  const waiting = !login.active && !login.students.length;
   return (
-    <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-      <div className="min-w-0">
-        <p className="break-words font-semibold text-[#14284b]">{login.name || login.email}</p>
-        <p className="break-words text-sm text-slate-500">{[login.name && login.email, ROLE[login.role], names && `학생: ${names}`].filter(Boolean).join(" · ")}</p>
-        <p className="text-sm text-slate-500">{login.lastLogin ? `마지막 로그인 ${day(login.lastLogin)}` : "아직 로그인한 적 없음"}</p>
+    <div className={`${row} flex items-center justify-between gap-4`}>
+      <div className={`grid min-w-0 flex-1 gap-x-6 gap-y-0.5 sm:items-center ${login.admin ? "" : "sm:grid-cols-[5rem_1fr_11rem]"}`}>
+        {!login.admin && <p className="text-sm text-slate-500">{ROLE[login.role] ? t(...ROLE[login.role]) : t("미정", "Not set")}</p>}
+        <div className="min-w-0">
+          {login.name && <p className="break-words font-semibold text-[#14284b]">{login.name}</p>}
+          <p className={`break-words ${login.name ? "text-sm text-slate-600" : "font-semibold text-[#14284b]"}`}>{login.email}</p>
+        </div>
+        {!login.admin && <p className="text-sm text-slate-500">{login.lastLogin ? t(`최근 로그인 ${day(login.lastLogin)}`, `Last login ${day(login.lastLogin)}`) : t("로그인 기록 없음", "Never signed in")}</p>}
       </div>
-      <div className="flex items-center gap-2">
-        <Badge on={login.active}>{login.active ? "사용 중" : login.students.length ? "중지됨" : "승인 대기"}</Badge>
-        <button className={login.active ? secondary : primary} onClick={() => setMode("edit")}>{login.active ? "수정" : login.students.length ? "다시 허용" : "확인하고 승인"}</button>
-      </div>
+      {!login.admin && (
+        <div className="flex shrink-0 items-center gap-2">
+          {!login.active && !waiting && <Tag>{t("중지됨", "Stopped")}</Tag>}
+          <button className={waiting ? primary : secondary} aria-label={`${login.email} ${waiting ? t("승인", "approve") : t("수정", "edit")}`} onClick={() => setMode("edit")}>
+            {waiting ? t("확인하고 승인", "Review") : login.active ? t("수정", "Edit") : t("다시 허용", "Allow again")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function RequestCard({ r, name, reload }) {
+function Logins({ d, reload }) {
+  const t = useT();
+  const [adding, setAdding] = useState(false);
+  const people = d.logins.filter((l) => !l.admin);
+  const known = new Set(d.students.map((s) => s.id));
+  const order = (a, b) => (a.role === "Parent" ? 0 : 1) - (b.role === "Parent" ? 0 : 1);
+  const groups = [
+    [t("승인 대기", "Waiting for approval"), people.filter((l) => !l.students.some((id) => known.has(id)))],
+    ...d.students.map((s) => [s.name, people.filter((l) => l.students.includes(s.id)).sort(order), s.id]),
+    [t("관리자", "Admin"), d.logins.filter((l) => l.admin)],
+  ].filter(([, list]) => list.length);
+  return (
+    <div className="space-y-8">
+      {adding ? <div className={panel}><LoginForm students={d.students} reload={reload} onClose={() => setAdding(false)} /></div> : <button className={primary} onClick={() => setAdding(true)}>{t("로그인 추가", "Add login")}</button>}
+      {groups.map(([title, list, id]) => (
+        <Section key={id || title} title={title}>{list.map((l) => <LoginRow key={l.id} login={l} students={d.students} reload={reload} />)}</Section>
+      ))}
+    </div>
+  );
+}
+
+// ---------- requests, lessons, inquiries ----------
+function RequestRow({ r, name, reload }) {
+  const t = useT();
+  const day = useDay();
   const [v, setV] = useState({ status: r.status, note: r.note });
   const { busy, error, save } = useSave(reload);
   const changed = v.status !== r.status || v.note !== r.note;
   return (
-    <div className={`${card} space-y-4`}>
+    <div className={`${row} space-y-4`}>
       <div>
         <p className="font-semibold text-[#14284b]">{name}</p>
-        <p className="text-sm text-slate-500">{[day(r.date), ROLE[r.by], r.testDate && `시험 ${r.testDate}`].filter(Boolean).join(" · ")}</p>
+        <p className="text-sm text-slate-500">
+          {[day(r.date), r.by === "Parent" && t("부모님이 보냄", "Sent by parent"), r.by === "Student" && t("학생이 보냄", "Sent by student"), r.testDate && t(`시험 ${r.testDate}`, `Test ${r.testDate}`)].filter(Boolean).join(", ")}
+        </p>
       </div>
-      <p className="whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{r.text}</p>
+      <p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{r.text}</p>
       <Files list={r.files} />
       <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
-        <Select label="상태" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })} options={REQ} />
-        <Field label="선생님 메모 (학생·부모님에게 보임)" value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} />
+        <Select label={t("상태", "Status")} value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })} options={REQ} />
+        <Field label={t("선생님 메모 (학생·부모님에게 보임)", "Your note (visible to student and parents)")} value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} />
       </div>
-      <Err text={error} />
-      <button className={primary} disabled={busy || !changed} onClick={() => save({ action: "request", id: r.id, ...v }, "요청을 저장했습니다.")}>{busy ? "저장 중…" : "저장"}</button>
+      <Err code={error} />
+      <button className={primary} disabled={busy || !changed} onClick={() => save({ action: "request", id: r.id, ...v }, t("요청을 저장했습니다.", "Request saved."))}>{busy ? t("저장 중…", "Saving…") : t("저장", "Save")}</button>
     </div>
   );
 }
 
-function SessionCard({ s, name, reload }) {
+function SessionRow({ s, name, reload }) {
+  const t = useT();
+  const day = useDay();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(s);
   const { busy, error, save } = useSave(reload, () => setOpen(false));
   const set = (k) => (e) => setV((o) => ({ ...o, [k]: e.target.value }));
   return (
-    <div className={`${card} space-y-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-semibold text-[#14284b]">{s.title}</p>
-          <p className="text-sm text-slate-500">{name} · {day(s.date)}</p>
+    <div className={`${row} space-y-4`}>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="break-words font-semibold text-[#14284b]">{s.title}</p>
+          <p className="text-sm text-slate-500">{[name, day(s.date), s.sent && t("리포트 메일 보냄", "Report emailed")].filter(Boolean).join(", ")}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge on={s.show}>{s.show ? "포털에 공개" : "비공개"}</Badge>
-          <button className={secondary} onClick={() => { setV(s); setOpen(!open); }}>{open ? "닫기" : "보기·수정"}</button>
+        <div className="flex shrink-0 items-center gap-2">
+          {!s.show && <Tag>{t("비공개", "Hidden")}</Tag>}
+          <button className={secondary} aria-expanded={open} onClick={() => { setV(s); setOpen(!open); }}>{open ? t("닫기", "Close") : t("보기·수정", "Open")}</button>
         </div>
       </div>
       {open && (
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save({ action: "session", ...v }, "수업 기록을 저장했습니다."); }}>
-          <Text title="내가 준비할 것 (나만 보임)">{s.mine}</Text>
-          <Field area label="배운 내용" value={v.topics} onChange={set("topics")} />
-          <Field area label="보완할 점" value={v.struggles} onChange={set("struggles")} />
-          <Field area label="다음 수업까지 할 일" value={v.homework} onChange={set("homework")} />
-          <Field label="다음 수업" value={v.next} onChange={set("next")} />
-          <Field area label="부모님 리포트" rows={12} value={v.report} onChange={set("report")} />
-          <Check label="학생·부모님 포털에 공개" checked={v.show} onChange={(x) => setV((o) => ({ ...o, show: x }))} />
-          <Err text={error} />
-          <div className="flex items-center gap-4"><button className={primary} disabled={busy}>{busy ? "저장 중…" : "저장"}</button><Out href={s.zoom}>Zoom 요약 열기</Out></div>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save({ action: "session", ...v }, t("수업 기록을 저장했습니다.", "Lesson saved.")); }}>
+          <Text title={t("내가 준비할 것 (나만 보임)", "My next steps (only you see this)")}>{s.mine}</Text>
+          <Field area label={t("배운 내용", "Topics covered")} value={v.topics} onChange={set("topics")} />
+          <Field area label={t("보완할 점", "To work on")} value={v.struggles} onChange={set("struggles")} />
+          <Field area label={t("다음 수업까지 할 일", "Before the next lesson")} value={v.homework} onChange={set("homework")} />
+          <Field label={t("다음 수업", "Next lesson")} value={v.next} onChange={set("next")} />
+          <Field area label={t("부모님 리포트", "Parent report")} rows={12} value={v.report} onChange={set("report")} />
+          <Check label={t("학생·부모님 포털에 공개", "Show in the student and parent portal")} checked={v.show} onChange={(x) => setV((o) => ({ ...o, show: x }))} />
+          <Err code={error} />
+          <Buttons busy={busy} submit={t("저장", "Save")}><Out href={s.zoom}>{t("Zoom 요약 열기", "Open Zoom summary")}</Out></Buttons>
         </form>
       )}
     </div>
   );
 }
 
-function InquiryCard({ q, reload }) {
+function InquiryRow({ q, reload }) {
+  const t = useT();
+  const day = useDay();
   const [open, setOpen] = useState(false);
   const { busy, error, save } = useSave(reload);
   return (
-    <div className={`${card} space-y-4`}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-semibold text-[#14284b]">{q.name}</p>
-          <p className="text-sm text-slate-500">{[day(q.date), q.grade, q.course, q.school].filter(Boolean).join(" · ")}</p>
+    <div className={`${row} space-y-4`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-words font-semibold text-[#14284b]">{q.name}</p>
+          <p className="text-sm text-slate-500">{[day(q.date), q.course].filter(Boolean).join(", ")}</p>
         </div>
-        <div className="flex items-end gap-2">
-          <select aria-label={`${q.name} 문의 상태`} className="rounded-full border border-black/15 bg-white px-3 py-2 text-sm" value={q.status} disabled={busy} onChange={(e) => save({ action: "inquiry", id: q.id, status: e.target.value }, "문의 상태를 바꿨습니다.")}>
-            {Object.entries(INQ).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        <div className="flex items-center gap-2">
+          <select aria-label={t(`${q.name} 문의 상태`, `${q.name} inquiry status`)} className="rounded-full border border-black/15 bg-white px-3 py-1.5 text-sm" value={q.status} disabled={busy} onChange={(e) => save({ action: "inquiry", id: q.id, status: e.target.value }, t("문의 상태를 바꿨습니다.", "Inquiry updated."))}>
+            {Object.entries(INQ).map(([k, v]) => <option key={k} value={k}>{t(...v)}</option>)}
           </select>
-          <button className={secondary} onClick={() => setOpen(!open)}>{open ? "닫기" : "자세히"}</button>
+          <button className={secondary} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t("닫기", "Close") : t("자세히", "Details")}</button>
         </div>
       </div>
-      <Err text={error} />
+      <Err code={error} />
       {open && (
-        <div className="space-y-4 border-t border-black/5 pt-4">
-          <Text title="부모님">{[q.parentName, q.parentPhone, q.parentEmail, q.contact && `선호 연락: ${q.contact}`].filter(Boolean).join("\n")}</Text>
-          <Text title="목표">{q.goal}</Text>
-          <Text title="학교 선생님">{q.teacher}</Text>
-          <Text title="다음 시험">{[q.testDate, q.topics].filter(Boolean).join("\n")}</Text>
-          <Text title="자주 하는 실수">{q.mistakes}</Text>
-          <Text title="가능한 시간">{[q.days, q.times, q.timezone].filter(Boolean).join("\n")}</Text>
-          <Text title="부모님 메모">{q.notes}</Text>
+        <div className="space-y-4">
+          <Text title={t("부모님", "Parent")}>{[q.parentName, q.parentPhone, q.parentEmail, q.contact && t(`선호 연락: ${q.contact}`, `Prefers: ${q.contact}`)].filter(Boolean).join("\n")}</Text>
+          <Text title={t("학교·학년", "School and grade")}>{[q.school, q.grade].filter(Boolean).join(", ")}</Text>
+          <Text title={t("학교 선생님", "School teacher")}>{q.teacher}</Text>
+          <Text title={t("목표", "Goal")}>{q.goal}</Text>
+          <Text title={t("다음 시험", "Next test")}>{[q.testDate, q.topics].filter(Boolean).join("\n")}</Text>
+          <Text title={t("자주 하는 실수", "Common mistakes")}>{q.mistakes}</Text>
+          <Text title={t("가능한 시간", "Availability")}>{[q.days, q.times, q.timezone].filter(Boolean).join("\n")}</Text>
+          <Text title={t("부모님 메모", "Parent's note")}>{q.notes}</Text>
           <Files list={q.files} />
-          <Text title="AI 분석 초안">{q.analysis}</Text>
-          <Out href={q.draft}>부모님께 보낼 Gmail 초안 열기</Out>
+          <Text title={t("AI 분석 초안", "AI analysis draft")}>{q.analysis}</Text>
+          <Out href={q.draft}>{t("부모님께 보낼 Gmail 초안 열기", "Open the Gmail draft to the parent")}</Out>
         </div>
       )}
     </div>
   );
 }
 
-function Students({ d, reload }) {
-  const [edit, setEdit] = useState("");
-  const close = () => setEdit("");
-  return (
-    <div className="space-y-4">
-      {edit === "new" ? <StudentForm reload={reload} onClose={close} /> : <button className={primary} onClick={() => setEdit("new")}>새 학생 등록</button>}
-      {d.students.map((s) => edit === s.id ? <StudentForm key={s.id} student={s} reload={reload} onClose={close} /> : (
-        <div key={s.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-          <div className="min-w-0">
-            <p className="font-semibold text-[#14284b]">{s.name}</p>
-            <p className="text-sm text-slate-500">{[s.grade, s.course, s.school].filter(Boolean).join(" · ")}</p>
-            <p className="break-words text-sm text-slate-500">{[s.parentName, s.parentPhone, s.parentEmail].filter(Boolean).join(" · ") || "부모님 연락처 없음"}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2"><Badge on={s.autoReport}>{s.autoReport ? "리포트 자동 발송" : "자동 발송 꺼짐"}</Badge><Badge on={s.active}>{s.active ? "수업 중" : "종료"}</Badge><button className={secondary} onClick={() => setEdit(s.id)}>수정</button></div>
-        </div>
-      ))}
-    </div>
-  );
+// Newest first, one section per student.
+function ByStudent({ d, items, empty, render }) {
+  const t = useT();
+  const known = new Set(d.students.map((s) => s.id));
+  const groups = [...d.students.map((s) => [s.id, s.name, items.filter((x) => x.student === s.id)]), ["none", t("학생 연결 안 됨", "No student linked"), items.filter((x) => !known.has(x.student))]].filter(([, , l]) => l.length);
+  if (!groups.length) return <Empty>{empty}</Empty>;
+  return <div className="space-y-8">{groups.map(([id, name, list]) => <Section key={id} title={name}>{list.map(render)}</Section>)}</div>;
 }
 
-function Logins({ d, reload }) {
-  const [adding, setAdding] = useState(false);
-  return (
-    <div className="space-y-4">
-      {adding ? <LoginForm students={d.students} reload={reload} onClose={() => setAdding(false)} /> : <button className={primary} onClick={() => setAdding(true)}>로그인 추가</button>}
-      {[...d.logins].sort((a, b) => Number(b.admin) - Number(a.admin)).map((l) => <LoginRow key={l.id} login={l} students={d.students} reload={reload} />)}
-    </div>
-  );
+function Page({ d, tab, reload }) {
+  const t = useT();
+  const name = (id, fallback) => d.students.find((s) => s.id === id)?.name || fallback || t("학생 연결 안 됨", "No student linked");
+  if (tab === "students") return <Students d={d} reload={reload} />;
+  if (tab === "logins") return <Logins d={d} reload={reload} />;
+  if (tab === "requests") return <ByStudent d={d} items={d.requests} empty={t("아직 학생이 보낸 요청이 없습니다.", "No requests from students yet.")} render={(r) => <RequestRow key={r.id} r={r} reload={reload} />} />;
+  if (tab === "sessions") return <ByStudent d={d} items={d.sessions} empty={t("아직 수업 기록이 없습니다.", "No lessons yet.")} render={(s) => <SessionRow key={s.id} s={s} reload={reload} />} />;
+  if (tab === "inquiries") return d.inquiries.length ? <div className={panel}>{d.inquiries.map((q) => <InquiryRow key={q.id} q={q} reload={reload} />)}</div> : <Empty>{t("아직 들어온 문의가 없습니다.", "No inquiries yet.")}</Empty>;
+  const todo = todos(d);
+  const groups = [
+    [t("가입 승인", "Approve sign-ups"), todo.logins.map((l) => <LoginRow key={l.id} login={l} students={d.students} reload={reload} />)],
+    [t("새 학생 요청", "New student requests"), todo.requests.map((r) => <RequestRow key={r.id} r={r} name={name(r.student)} reload={reload} />)],
+    [t("새 문의", "New inquiries"), todo.inquiries.map((q) => <InquiryRow key={q.id} q={q} reload={reload} />)],
+    [t("아직 공개하지 않은 수업 기록", "Lessons not shown in the portal"), todo.sessions.map((s) => <SessionRow key={s.id} s={s} name={name(s.student, s.studentName)} reload={reload} />)],
+  ].filter(([, items]) => items.length);
+  return groups.length ? <div className="space-y-8">{groups.map(([title, items]) => <Section key={title} title={title}>{items}</Section>)}</div> : <Empty>{t("지금 처리할 일이 없습니다.", "Nothing to do right now.")}</Empty>;
 }
+
+const todos = (d) => ({
+  logins: d.logins.filter((l) => !l.admin && !l.active && !l.students.length),
+  requests: d.requests.filter((r) => r.status === "New"),
+  inquiries: d.inquiries.filter((q) => q.status === "New"),
+  sessions: d.sessions.filter((s) => !s.show),
+});
 
 export default function Admin() {
+  const [lang, setLang] = useState(savedLang);
   const [view, setView] = useState({ kind: "loading" }); // loading | signedOut | ready | error
   const [tab, setTab] = useState("todo");
   const [notice, setNotice] = useState("");
+  const t = (ko, en) => (lang === "ko" ? ko : en);
 
   const load = useCallback(async (done = "") => {
     try {
@@ -337,7 +463,7 @@ export default function Admin() {
     } catch {
       // After a successful save keep the page; only a first load shows the error screen.
       setView((v) => (v.kind === "ready" ? v : { kind: "error" }));
-      if (done) setNotice(`${done} 화면을 새로고침해 주세요.`);
+      if (done) setNotice(`${done} ⟳`);
     }
   }, []);
   const signedIn = useCallback(() => load(), [load]);
@@ -346,74 +472,67 @@ export default function Admin() {
     load();
   }, [load]);
 
+  function switchLang() {
+    const next = lang === "ko" ? "en" : "ko";
+    setLang(next);
+    setNotice("");
+    try {
+      localStorage.setItem(LANG_KEY, next);
+    } catch {
+      // the choice just isn't remembered
+    }
+  }
   async function signOut() {
     try {
       await post({ action: "logout" });
       setView({ kind: "signedOut" });
     } catch (e) {
-      setNotice(e.message);
+      setNotice(t(...(ERR[e.message] || ERR.failed)));
     }
   }
 
   const d = view.d;
-  const name = (id, fallback = "학생 연결 안 됨") => d.students.find((s) => s.id === id)?.name || fallback;
-  const pending = d ? d.logins.filter((l) => !l.admin && !l.active && !l.students.length) : [];
-  const newReq = d ? d.requests.filter((r) => r.status === "New") : [];
-  const newInq = d ? d.inquiries.filter((q) => q.status === "New") : [];
-  const hidden = d ? d.sessions.filter((s) => !s.show) : [];
-  const count = { todo: pending.length + newReq.length + newInq.length + hidden.length };
-
-  const groups = d && [
-    ["가입 승인", pending.map((l) => <LoginRow key={l.id} login={l} students={d.students} reload={load} />)],
-    ["새 학생 요청", newReq.map((r) => <RequestCard key={r.id} r={r} name={name(r.student)} reload={load} />)],
-    ["새 문의", newInq.map((q) => <InquiryCard key={q.id} q={q} reload={load} />)],
-    ["아직 공개하지 않은 수업 기록", hidden.map((s) => <SessionCard key={s.id} s={s} name={name(s.student, s.studentName)} reload={load} />)],
-  ].filter(([, items]) => items.length);
-
+  const open = d ? Object.values(todos(d)).reduce((n, l) => n + l.length, 0) : 0;
   return (
-    <div lang="ko" className="min-h-screen bg-[#f7f6f2] text-[#14181f]" style={{ fontFamily: "Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", wordBreak: "keep-all" }}>
-      <header className="border-b border-black/5">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <a href="/" className="text-xl text-[#14284b]" style={head}>IMT Academy</a>
-          {d && <button className="text-sm font-medium text-slate-500 hover:text-[#14284b]" onClick={signOut}>로그아웃</button>}
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-4 pb-24 pt-8 sm:px-6">
-        {view.kind === "loading" && <p className="text-slate-500">불러오는 중…</p>}
-        {view.kind === "error" && <div className={card}><p className="text-slate-600">불러오지 못했습니다.</p><button className={`${primary} mt-4`} onClick={() => load()}>다시 시도</button></div>}
-        {view.kind === "signedOut" && (
-          <section className="mx-auto max-w-lg rounded-3xl bg-white p-8 shadow-sm">
-            <h1 className="text-2xl text-[#14284b]" style={head}>관리자 로그인</h1>
-            <p className="mt-3 leading-7 text-slate-600">선생님 구글 계정으로 로그인하세요.</p>
-            <div className="mt-6"><GoogleButton endpoint="/api/admin" c={G} lang="ko" onDone={signedIn} /></div>
-            <a href="/portal/" className="mt-6 inline-block text-sm text-slate-500 hover:underline">학생·부모님 로그인으로 가기</a>
-          </section>
-        )}
-        {d && (
-          <>
-            <h1 className="text-3xl text-[#14284b]" style={head}>관리자</h1>
-            <nav className="mt-5 flex flex-wrap gap-2">
-              {TABS.map(([k, t]) => (
-                <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setNotice(""); }}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === k ? "bg-[#14284b] text-white" : "bg-white text-slate-600 hover:text-[#14284b]"}`}>
-                  {t}{count[k] ? ` ${count[k]}` : ""}
-                </button>
-              ))}
-            </nav>
-            <p role="status" className={notice ? "mt-5 rounded-xl bg-[#e7edf7] px-4 py-3 text-sm font-medium text-[#14284b]" : "sr-only"}>{notice}</p>
-            <div className="mt-6 space-y-4">
-              {tab === "todo" && (groups.length ? groups.map(([t, items]) => (
-                <section key={t} className="pb-4"><h2 className="mb-3 text-lg text-[#14284b]" style={head}>{t} {items.length}</h2><div className="space-y-4">{items}</div></section>
-              )) : <Empty>지금 처리할 일이 없습니다.</Empty>)}
-              {tab === "students" && <Students d={d} reload={load} />}
-              {tab === "logins" && <Logins d={d} reload={load} />}
-              {tab === "requests" && (d.requests.length ? d.requests.map((r) => <RequestCard key={r.id} r={r} name={name(r.student)} reload={load} />) : <Empty>아직 학생이 보낸 요청이 없습니다.</Empty>)}
-              {tab === "sessions" && (d.sessions.length ? d.sessions.map((s) => <SessionCard key={s.id} s={s} name={name(s.student, s.studentName)} reload={load} />) : <Empty>아직 수업 기록이 없습니다.</Empty>)}
-              {tab === "inquiries" && (d.inquiries.length ? d.inquiries.map((q) => <InquiryCard key={q.id} q={q} reload={load} />) : <Empty>아직 들어온 문의가 없습니다.</Empty>)}
+    <Lang.Provider value={lang}>
+      <div lang={lang} className="min-h-screen bg-[#f7f6f2] text-[#14181f]" style={{ fontFamily: "Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", ...(lang === "ko" ? { wordBreak: "keep-all" } : {}) }}>
+        <header className="border-b border-black/5">
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+            <a href="/" className="text-xl text-[#14284b]" style={head}>IMT Academy</a>
+            <div className="flex items-center gap-3">
+              <button lang={lang === "ko" ? "en" : "ko"} className="rounded-full border border-black/10 px-3 py-1.5 text-sm font-medium text-slate-600 hover:border-[#14284b] hover:text-[#14284b]" onClick={switchLang}>{lang === "ko" ? "English" : "한국어"}</button>
+              {d && <button className="text-sm font-medium text-slate-500 hover:text-[#14284b]" onClick={signOut}>{t("로그아웃", "Sign out")}</button>}
             </div>
-          </>
-        )}
-      </main>
-    </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-4xl px-4 pb-24 pt-8 sm:px-6">
+          {view.kind === "loading" && <p className="text-slate-500">{t("불러오는 중…", "Loading…")}</p>}
+          {view.kind === "error" && <div className={`${panel} p-6`}><p className="text-slate-600">{t("불러오지 못했습니다.", "Could not load.")}</p><button className={`${primary} mt-4`} onClick={() => load()}>{t("다시 시도", "Try again")}</button></div>}
+          {view.kind === "signedOut" && (
+            <section className="mx-auto max-w-lg rounded-3xl bg-white p-8 shadow-sm">
+              <h1 className="text-2xl text-[#14284b]" style={head}>{t("관리자 로그인", "Admin sign in")}</h1>
+              <p className="mt-3 leading-7 text-slate-600">{t("선생님 구글 계정으로 로그인하세요.", "Sign in with your Google account.")}</p>
+              <div className="mt-6"><GoogleButton key={lang} endpoint="/api/admin" c={GOOGLE[lang]} lang={lang} onDone={signedIn} /></div>
+              <a href="/portal/" className="mt-6 inline-block text-sm text-slate-500 hover:underline">{t("학생·부모님 로그인으로 가기", "Go to student and parent sign in")}</a>
+            </section>
+          )}
+          {d && (
+            <>
+              <h1 className="text-3xl text-[#14284b]" style={head}>{t("관리자", "Admin")}</h1>
+              <nav className="-mx-4 mt-5 flex gap-6 overflow-x-auto border-b border-black/10 px-4 sm:mx-0 sm:px-0">
+                {TABS.map(([k, ko, en]) => (
+                  <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setNotice(""); }}
+                    className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm font-semibold ${tab === k ? "border-[#14284b] text-[#14284b]" : "border-transparent text-slate-500 hover:text-[#14284b]"}`}>
+                    {t(ko, en)}{k === "todo" && open > 0 && <span className="ml-1.5 rounded-full bg-[#b5651d] px-1.5 py-0.5 text-xs text-white">{open}</span>}
+                  </button>
+                ))}
+              </nav>
+              <p role="status" className={notice ? "mt-5 rounded-xl bg-[#e7edf7] px-4 py-3 text-sm font-medium text-[#14284b]" : "sr-only"}>{notice}</p>
+              <div className="mt-7"><Page d={d} tab={tab} reload={load} /></div>
+            </>
+          )}
+        </main>
+      </div>
+    </Lang.Provider>
   );
 }

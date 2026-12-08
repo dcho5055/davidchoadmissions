@@ -74,7 +74,7 @@ async function overview() {
   return {
     students: students
       .map(({ id, fields: f }) => ({
-        id, name: f.Student || "", active: Boolean(f.Active), grade: f.Grade || "", school: f.School || "", course: f.Course || "",
+        id, name: f.Student || "", active: Boolean(f.Active), inquiry: f.Inquiry?.[0] || "", grade: f.Grade || "", school: f.School || "", course: f.Course || "",
         parentName: f["Parent name"] || "", parentEmail: f["Parent email"] || "", parentPhone: f["Parent phone"] || "",
         keyword: f["Calendar keyword"] || "", lang: f["Portal language"] || "Korean", autoReport: Boolean(f["Auto report"]),
       }))
