@@ -99,7 +99,7 @@ function StudentForm({ student, seed, reload, onClose }) {
   const s = student || seed || {};
   const [v, setV] = useState({
     name: s.name || "", grade: s.grade || "", school: s.school || "", course: s.course || "", parentName: s.parentName || "", parentEmail: s.parentEmail || "",
-    parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true, grantParent: !student,
+    parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true, grantParent: !student, autoReport: student ? student.autoReport : true,
   });
   const { busy, error, save } = useSave(reload, onClose);
   const set = (k) => (e) => setV((o) => ({ ...o, [k]: e.target.value }));
@@ -120,6 +120,8 @@ function StudentForm({ student, seed, reload, onClose }) {
       </div>
       <div className="space-y-2.5">
         {v.parentEmail && <Check label="이 부모님 이메일로 포털 로그인 허용" checked={v.grantParent} onChange={(x) => setV((o) => ({ ...o, grantParent: x }))} />}
+        <Check label="수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)" checked={v.autoReport} onChange={(x) => setV((o) => ({ ...o, autoReport: x }))} />
+        {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">부모님 이메일을 넣어야 리포트가 발송됩니다.</p>}
         <Check label="현재 수업 중인 학생 (끄면 포털에서 이 학생이 보이지 않습니다)" checked={v.active} onChange={(x) => setV((o) => ({ ...o, active: x }))} />
       </div>
       <Err text={error} />
@@ -147,6 +149,7 @@ function LoginForm({ login, students, reload, onClose, onNewStudent }) {
       </div>
       <fieldset>
         <legend className="text-sm font-semibold text-[#14284b]">볼 수 있는 학생</legend>
+        <p className="mt-1 text-sm text-slate-500">본인 또는 자녀만 선택하세요. 선택한 학생의 수업 기록과 리포트가 모두 보입니다.</p>
         <div className="mt-2 space-y-2">
           {students.map((s) => <Check key={s.id} label={s.active ? s.name : `${s.name} (수업 종료)`} checked={v.students.includes(s.id)} onChange={() => toggle(s.id)} />)}
         </div>
@@ -291,7 +294,7 @@ function Students({ d, reload }) {
             <p className="text-sm text-slate-500">{[s.grade, s.course, s.school].filter(Boolean).join(" · ")}</p>
             <p className="break-words text-sm text-slate-500">{[s.parentName, s.parentPhone, s.parentEmail].filter(Boolean).join(" · ") || "부모님 연락처 없음"}</p>
           </div>
-          <div className="flex items-center gap-2"><Badge on={s.active}>{s.active ? "수업 중" : "종료"}</Badge><button className={secondary} onClick={() => setEdit(s.id)}>수정</button></div>
+          <div className="flex flex-wrap items-center gap-2"><Badge on={s.autoReport}>{s.autoReport ? "리포트 자동 발송" : "자동 발송 꺼짐"}</Badge><Badge on={s.active}>{s.active ? "수업 중" : "종료"}</Badge><button className={secondary} onClick={() => setEdit(s.id)}>수정</button></div>
         </div>
       ))}
     </div>
