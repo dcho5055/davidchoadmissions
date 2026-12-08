@@ -298,6 +298,7 @@ export default function Portal() {
         if (!res.ok) throw new Error();
         const d = await res.json();
         if (!alive) return;
+        if (d.me?.admin) return window.location.replace("/admin/");
         if (d.pending) return setView({ kind: "pending", me: d.me, note: d.signupNote });
         setView({ kind: "ready", ...d });
         setLang((l) => l || d.data.student.lang);
@@ -311,6 +312,7 @@ export default function Portal() {
   const L = lang || (navigator.language?.startsWith("ko") ? "ko" : "en");
   const c = T[L];
   const refresh = useCallback(() => setReload((n) => n + 1), []);
+  const signedIn = useCallback((d) => (d?.admin ? window.location.assign("/admin/") : refresh()), [refresh]);
 
   async function signOut() {
     await post({ action: "logout" });
@@ -370,7 +372,6 @@ export default function Portal() {
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <a href="/" className="text-xl font-semibold tracking-tight text-[#14284b]" style={serif}>IMT Academy</a>
           <div className="flex items-center gap-2">
-            {view.me?.admin && <a href="/admin/" className="rounded-full bg-[#14284b] px-3 py-1.5 text-sm font-medium text-white">{c.admin}</a>}
             <button type="button" onClick={() => setLang(L === "ko" ? "en" : "ko")} className="rounded-full border border-black/10 px-3 py-1.5 text-sm font-medium text-slate-600 hover:border-[#14284b] hover:text-[#14284b]">{c.switch}</button>
             {(view.kind === "ready" || view.kind === "pending") && (
               <button type="button" onClick={signOut} className="rounded-full px-3 py-1.5 text-sm font-medium text-slate-500 hover:text-[#14284b]">{c.signOut}</button>
@@ -387,7 +388,7 @@ export default function Portal() {
             <p className={`text-sm font-semibold text-[#b5651d] ${L === "ko" ? "tracking-[0.08em]" : "uppercase tracking-[0.2em]"}`}>{c.portal}</p>
             <h1 className="mt-3 text-3xl text-[#14284b]" style={serif}>{c.signInTitle}</h1>
             <p className="mt-3 leading-7 text-slate-600">{c.signInText}</p>
-            <div className="mt-6"><GoogleButton endpoint="/api/portal" c={c} lang={L} onDone={refresh} /></div>
+            <div className="mt-6"><GoogleButton endpoint="/api/portal" c={c} lang={L} onDone={signedIn} /></div>
           </section>
         )}
         {view.kind === "signedOut" && <div className="mt-6"><HowTo c={c} open /></div>}

@@ -29,8 +29,8 @@ export default function GoogleButton({ endpoint, c, lang, onDone }) {
           client_id: clientId,
           callback: async ({ credential }) => {
             const res = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "google", credential }) });
-            if (res.ok) return onDone();
             const d = await res.json().catch(() => ({}));
+            if (res.ok) return onDone(d);
             setMsg(d.error === "account_mismatch" || d.error === "not_admin" ? c.mismatch : c.googleFail);
           },
         });

@@ -1,4 +1,4 @@
-/* global process */
+/* global process, Buffer */
 import { createHmac } from "node:crypto";
 
 // Shared sign-in helpers for /api/portal and /api/admin. Files starting with "_" are not exposed as routes.
@@ -24,4 +24,16 @@ export async function verifyGoogle(credential) {
   const okIss = t.iss === "accounts.google.com" || t.iss === "https://accounts.google.com";
   if (t.aud !== clientId || !okIss || String(t.email_verified) !== "true" || !(Number(t.exp) * 1000 > Date.now())) return null;
   return { email: String(t.email).toLowerCase(), sub: String(t.sub), name: t.name || "" };
+}
+
+// ---------- admin session cookie (separate from the portal's) ----------
+export const ADMIN_COOKIE = "imt_admin";
+const ADMIN_DAYS = 7;
+const cookie = (value, age) => `${ADMIN_COOKIE}=${value}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
+export const signAdmin = (payload) => sign(`admin-v1|${payload}`);
+export const clearAdminCookie = cookie("", 0);
+// Only call with an email that Google has just verified and isAdmin() accepts.
+export function adminCookie(email) {
+  const payload = `${Buffer.from(email).toString("base64url")}.${Date.now() + ADMIN_DAYS * 864e5}`;
+  return cookie(`${payload}.${signAdmin(payload)}`, ADMIN_DAYS * 86400);
 }
