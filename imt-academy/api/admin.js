@@ -1,4 +1,5 @@
 import { BASE_ID, TABLE_ID, airtable, json } from "./_airtable.js";
+import { packageHours } from "./_hours.js";
 import { adminCookie, clearAdminCookie, isAdmin, readAdmin, verifyGoogle } from "./_auth.js";
 
 // David's admin page at imtacademy.net/admin/. Only Google accounts in isAdmin() get in;
@@ -17,6 +18,9 @@ const INQUIRY_STATUS = ["New", "Analyzing", "Proposal sent", "Trial booked", "En
 const api = (table, qs = "") => `https://api.airtable.com/v0/${BASE_ID}/${table}${qs}`;
 const str = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const isRec = (id) => typeof id === "string" && /^rec[A-Za-z0-9]{14}$/.test(id);
+const isDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+// A positive number up to max, or null (clears the field).
+const amount = (v, max) => (Number(v) > 0 ? Math.min(Number(v), max) : null);
 const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const q = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
@@ -63,6 +67,8 @@ async function overview() {
         id, name: f.Student || "", active: Boolean(f.Active), inquiry: f.Inquiry?.[0] || "", grade: f.Grade || "", school: f.School || "", course: f.Course || "",
         parentName: f["Parent name"] || "", parentEmail: f["Parent email"] || "", parentPhone: f["Parent phone"] || "",
         keyword: f["Calendar keyword"] || "", lang: f["Portal language"] || "Korean", autoReport: Boolean(f["Auto report"]),
+        packageHours: f["Package hours"] || "", packageStart: f["Package start"] || "",
+        hours: packageHours(f, sessions.filter((x) => x.fields["Student record"]?.includes(id))),
       }))
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)),
     logins: logins
@@ -82,7 +88,7 @@ async function overview() {
         id, student: f["Student record"]?.[0] || "", studentName: f.Student || "", title: f.Session || "", date: f.Date || createdTime,
         topics: f["Topics covered"] || "", struggles: f.Struggles || "", homework: f["Next steps - Student"] || "", mine: f["Next steps - David"] || "",
         next: f["Next session"] || "", report: f["Parent report (KO)"] || "", sent: Boolean(f["Report sent"]), show: Boolean(f["Show in portal"]),
-        zoom: zoomSummary(f["Zoom summary link"]),
+        minutes: f.Minutes ?? "", zoom: zoomSummary(f["Zoom summary link"]),
       }))
       .sort(byDate),
     inquiries: inquiries
@@ -120,6 +126,7 @@ const actions = {
     if (!name) return json({ error: "missing_name" }, 400);
     if ((parentEmail && !isEmail(parentEmail)) || (studentEmail && !isEmail(studentEmail))) return json({ error: "bad_email" }, 400);
     if (parentEmail && parentEmail === studentEmail) return json({ error: "same_email" }, 400);
+    if (amount(b.packageHours, 1000) && !isDay(b.packageStart)) return json({ error: "missing_start" }, 400);
     const first = name.split(/\s+/)[0];
     const fields = {
       Student: name,
@@ -134,6 +141,8 @@ const actions = {
       "Portal language": b.lang === "English" ? "English" : "Korean",
       // Read by David's scheduled lesson task: checked = email the post-lesson report to the parents without review.
       "Auto report": b.autoReport === true,
+      "Package hours": amount(b.packageHours, 1000),
+      "Package start": isDay(b.packageStart) ? b.packageStart : null,
     };
     const rec = b.id ? await update(T.students, b.id, fields) : await create(T.students, fields);
     // The student is saved; report a login problem without making the form look unsaved (a retry would duplicate it).
@@ -179,8 +188,26 @@ const actions = {
       "Next session": str(b.next, 200) || null,
       "Parent report (KO)": str(b.report, 12000) || null,
       "Show in portal": Boolean(b.show),
+      Minutes: amount(b.minutes, 600),
     });
     return json({ id: b.id });
+  },
+
+  // A late cancellation or missed lesson still uses time; keep it in the same list as the lessons.
+  async missed(b) {
+    const minutes = amount(b.minutes, 600);
+    if (!isRec(b.student) || !isDay(b.day) || !minutes) return json({ error: "missing_missed" }, 400);
+    const st = await airtable(api(T.students, `/${b.student}`));
+    const en = st.fields["Portal language"] === "English";
+    const rec = await create(T.sessions, {
+      Session: en ? "Missed or late-cancelled lesson" : "결석 또는 24시간 이내 취소",
+      Student: st.fields.Student,
+      "Student record": [st.id],
+      Date: `${b.day}T17:00:00.000Z`, // midday in the US, so the Eastern date is the day David picked
+      Minutes: minutes,
+      "Show in portal": true,
+    });
+    return json({ id: rec.id });
   },
 
   async inquiry(b) {
