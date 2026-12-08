@@ -160,7 +160,7 @@ const actions = {
     const students = Array.isArray(b.students) ? [...new Set(b.students.filter(isRec))] : [];
     const active = Boolean(b.active);
     if (active && !students.length) return json({ error: "missing_student" }, 400);
-    const role = b.role === "Student" ? "Student" : "Parent";
+    const role = ["Student", "Tutor"].includes(b.role) ? b.role : "Parent";
     if (!b.id) {
       const email = str(b.email).toLowerCase();
       if (!isEmail(email)) return json({ error: "bad_email" }, 400);

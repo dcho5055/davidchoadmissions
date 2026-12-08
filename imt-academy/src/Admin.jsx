@@ -1,153 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import GoogleButton from "./GoogleButton.jsx";
 import { duration } from "./duration.js";
-
-const head = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.02em" };
-const input = "mt-1.5 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base text-[#14181f] outline-none focus:border-[#14284b] focus:ring-2 focus:ring-[#14284b]/15";
-const primary = "rounded-full bg-[#14284b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0e1d38] disabled:opacity-60";
-const secondary = "shrink-0 rounded-full border border-black/15 bg-white px-4 py-1.5 text-sm font-semibold text-[#14284b] hover:border-[#14284b] disabled:opacity-60";
-const panel = "divide-y divide-black/5 overflow-hidden rounded-2xl bg-white shadow-sm";
-const row = "px-5 py-4 sm:px-6";
-
-// ---------- language: t("한국어", "English") ----------
-const Lang = createContext("ko");
-const useT = () => {
-  const lang = useContext(Lang);
-  return (ko, en) => (lang === "ko" ? ko : en);
-};
-const LANG_KEY = "imt-admin-lang";
-function savedLang() {
-  try {
-    return localStorage.getItem(LANG_KEY) === "en" ? "en" : "ko";
-  } catch {
-    return "ko";
-  }
-}
-const GOOGLE = {
-  ko: { googleMissing: "구글 로그인 설정을 찾지 못했습니다.", googleFail: "구글 로그인에 실패했습니다. 다시 시도해 주세요.", mismatch: "이 구글 계정은 관리자가 아닙니다. dcho5055@gmail.com으로 로그인해 주세요." },
-  en: { googleMissing: "Google sign-in isn't set up.", googleFail: "Google sign-in failed. Please try again.", mismatch: "This Google account is not the admin. Sign in with dcho5055@gmail.com." },
-};
-const ERR = {
-  missing_name: ["학생 이름을 적어 주세요.", "Enter the student's name."],
-  bad_email: ["이메일 주소를 확인해 주세요.", "Check the email address."],
-  same_email: ["학생과 부모님 이메일이 같습니다. 부모님 칸에만 적어 주세요.", "The student and parent emails are the same. Enter it only for the parent."],
-  missing_student: ["연결할 학생을 먼저 선택해 주세요.", "Select a student first."],
-  login_exists: ["이미 등록된 이메일입니다. 목록에서 수정해 주세요.", "This email is already registered. Edit it in the list."],
-  signed_out: ["로그인이 만료되었습니다. 새로고침해서 다시 로그인해 주세요.", "Your session expired. Refresh and sign in again."],
-  write_failed: ["메일을 쓰지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not write the email. Please try again in a moment."],
-  missing_text: ["제목과 내용을 적어 주세요.", "Enter a subject and message."],
-  missing_start: ["패키지 시작일을 넣어 주세요.", "Enter the package start date."],
-  missing_missed: ["날짜와 시간을 넣어 주세요.", "Enter the date and minutes."],
-  offline: ["인터넷 연결을 확인해 주세요.", "Check your internet connection."],
-  failed: ["저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not save. Please try again in a moment."],
-};
-const ROLE = { Parent: ["부모님", "Parent"], Student: ["학생", "Student"] };
-const REQ = { New: ["확인 전", "New"], Planned: ["수업에 반영 예정", "Planned"], Done: ["완료", "Done"] };
-const INQ = {
-  New: ["새 문의", "New"], Analyzing: ["분석 중", "Analyzing"], "Proposal sent": ["제안 보냄", "Proposal sent"],
-  "Trial booked": ["수업 예약", "Lesson booked"], Enrolled: ["등록", "Enrolled"], "Not a fit": ["진행 안 함", "Not a fit"],
-};
-const TABS = [["todo", "할 일", "To do"], ["students", "학생", "Students"], ["sessions", "수업 기록", "Lessons"], ["requests", "학생 요청", "Requests"], ["inquiries", "문의", "Inquiries"], ["logins", "로그인", "Logins"]];
-
-function useDay() {
-  const lang = useContext(Lang);
-  return (iso) => {
-    const d = new Date(iso);
-    return isNaN(d) ? "" : d.toLocaleDateString(lang === "ko" ? "ko-KR" : "en-US", { year: "numeric", month: "short", day: "numeric" });
-  };
-}
-
-// Throws an Error whose message is a key of ERR.
-async function post(body, url = "/api/admin") {
-  let res;
-  try {
-    res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
-  } catch {
-    throw new Error("offline");
-  }
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(ERR[d.error] ? d.error : "failed");
-  return d;
-}
-
-// Runs a save, then reloads the page data. Keeps the form open with a message if it fails.
-function useSave(reload, after) {
-  const t = useT();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function save(body, done) {
-    setBusy(true);
-    setError("");
-    try {
-      const d = await post(body);
-      await reload(d.warning ? t("학생은 저장했지만 포털 로그인은 만들지 못했습니다. ‘로그인’에서 추가해 주세요.", "The student was saved, but the portal login was not created. Add it under Logins.") : done);
-      after?.();
-    } catch (e) {
-      setError(e.message);
-    }
-    setBusy(false);
-  }
-  return { busy, error, save };
-}
-
-// ---------- small pieces ----------
-function Field({ label, hint, area, ...p }) {
-  return (
-    <label className="block text-sm font-semibold text-[#14284b]">
-      {label}
-      {area ? <textarea rows={4} className={`${input} font-normal`} {...p} /> : <input className={`${input} font-normal`} {...p} />}
-      {hint && <span className="mt-1 block text-xs font-normal text-slate-500">{hint}</span>}
-    </label>
-  );
-}
-function Select({ label, options, ...p }) {
-  const t = useT();
-  return (
-    <label className="block text-sm font-semibold text-[#14284b]">
-      {label}
-      <select className={`${input} font-normal`} {...p}>
-        {Object.entries(options).map(([k, v]) => <option key={k} value={k}>{t(...v)}</option>)}
-      </select>
-    </label>
-  );
-}
-function Check({ label, checked, onChange }) {
-  return (
-    <label className="flex items-start gap-2.5 text-sm leading-5 text-slate-700">
-      <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#14284b]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
-  );
-}
-function Err({ code }) {
-  const t = useT();
-  return code ? <p role="alert" className="text-sm font-medium text-[#b5351d]">{t(...(ERR[code] || ERR.failed))}</p> : null;
-}
-function Buttons({ busy, submit, onClose, children }) {
-  const t = useT();
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button className={primary} disabled={busy}>{busy ? t("저장 중…", "Saving…") : submit}</button>
-      {children}
-      {onClose && <button type="button" className={`${secondary} py-2.5`} onClick={onClose}>{t("취소", "Cancel")}</button>}
-    </div>
-  );
-}
-const Empty = ({ children }) => <p className="rounded-2xl border border-dashed border-black/15 p-6 text-slate-500">{children}</p>;
-const Text = ({ title, children }) => (children ? <div><p className="text-sm font-semibold text-[#14284b]">{title}</p><p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{children}</p></div> : null);
-const Out = ({ href, children }) => (/^https:\/\//.test(href) ? <a href={href} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#b5651d] hover:underline">{children}</a> : null);
-const Files = ({ list }) => (list.length ? <div className="flex flex-wrap gap-x-4 gap-y-1">{list.map((f, i) => <Out key={i} href={f.url}>{f.name}</Out>)}</div> : null);
-const Fact = ({ label, children }) => <div className="min-w-0"><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-0.5 break-words text-sm text-[#14181f]">{children?.length ? children : "–"}</dd></div>;
-const Tag = ({ children }) => <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{children}</span>;
-function Section({ title, note, children }) {
-  return (
-    <section>
-      <h2 className="text-base text-[#14284b]" style={head}>{title}</h2>
-      {note && <p className="mt-0.5 text-sm text-slate-500">{note}</p>}
-      <div className={`${panel} mt-3`}>{children}</div>
-    </section>
-  );
-}
+import { Field, Select, Check, Err, Buttons, Empty, Text, Out, Files, Fact, Tag, Section } from "./parts.jsx";
+import { head, primary, secondary, panel, row, Lang, useT, LANG_KEY, savedLang, GOOGLE, ERR, ROLE, REQ, INQ, TABS, useDay, post, useSave } from "./ui.js";
 
 // ---------- students ----------
 const studentLogins = (d, id) => d.logins.filter((l) => l.role === "Student" && l.active && l.students.includes(id));
@@ -332,7 +187,7 @@ function LoginForm({ login, students, reload, onClose, onNewStudent }) {
       </div>
       <fieldset>
         <legend className="text-sm font-semibold text-[#14284b]">{t("누구의 기록을 보나요?", "Whose records can they see?")}</legend>
-        <p className="mt-1 text-sm text-slate-500">{t("본인 또는 자녀만 선택하세요. 선택한 학생의 수업 기록과 리포트가 모두 보입니다.", "Select only themselves or their own child. They will see all lesson records and reports.")}</p>
+        <p className="mt-1 text-sm text-slate-500">{v.role === "Tutor" ? t("담당할 학생만 선택하세요. 튜터는 그 학생의 자료와 수업 기록을 보고, 새 기록을 쓸 수 있습니다. 부모님 연락처와 패키지 시간은 보이지 않습니다.", "Select only the students this tutor teaches. They can see those students' materials and lessons and add lesson records, but not parent contacts or package time.") : t("본인 또는 자녀만 선택하세요. 선택한 학생의 수업 기록이 모두 보입니다.", "Select only themselves or their own child. They will see all of that student's lesson records.")}</p>
         <div className="mt-3 space-y-2">{students.map((s) => <Check key={s.id} label={s.name} checked={v.students.includes(s.id)} onChange={() => toggle(s.id)} />)}</div>
         {approving && <button type="button" className="mt-3 text-sm font-semibold text-[#b5651d] hover:underline" onClick={onNewStudent}>{t("목록에 없으면 새 학생으로 등록", "Not listed? Add as a new student")}</button>}
       </fieldset>
@@ -382,7 +237,7 @@ function Logins({ d, reload }) {
   const [adding, setAdding] = useState(false);
   const people = d.logins.filter((l) => !l.admin);
   const known = new Set(d.students.map((s) => s.id));
-  const order = (a, b) => (a.role === "Parent" ? 0 : 1) - (b.role === "Parent" ? 0 : 1);
+  const order = (a, b) => ["Parent", "Student", "Tutor"].indexOf(a.role) - ["Parent", "Student", "Tutor"].indexOf(b.role);
   const groups = [
     [t("승인 대기", "Waiting for approval"), people.filter((l) => !l.students.some((id) => known.has(id)))],
     ...d.students.map((s) => [s.name, people.filter((l) => l.students.includes(s.id)).sort(order), s.id]),
@@ -678,7 +533,7 @@ export default function Admin() {
               <h1 className="text-2xl text-[#14284b]" style={head}>{t("관리자 로그인", "Admin sign in")}</h1>
               <p className="mt-3 leading-7 text-slate-600">{t("선생님 구글 계정으로 로그인하세요.", "Sign in with your Google account.")}</p>
               <div className="mt-6"><GoogleButton key={lang} endpoint="/api/admin" c={GOOGLE[lang]} lang={lang} onDone={signedIn} /></div>
-              <a href="/portal/" className="mt-6 inline-block text-sm text-slate-500 hover:underline">{t("학생·부모님 로그인으로 가기", "Go to student and parent sign in")}</a>
+              <a href="/portal/" className="mt-6 inline-block text-sm text-slate-500 hover:underline">{t("일반 로그인으로 가기", "Go to the main sign in")}</a>
             </section>
           )}
           {d && (

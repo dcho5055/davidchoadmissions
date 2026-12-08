@@ -5,7 +5,7 @@ export const ko = {
   mailSubject: "IMT Academy — 수업 신청",
   mailBody: "학생 학년:\n과목:\n거주 지역(시간대):\n",
   brandSub: "1:1 수학 과외",
-  nav: { courses: "과목", about: "선생님 소개", how: "진행 방식", faq: "자주 묻는 질문", login: "학생·학부모 로그인", contact: "이메일 문의" },
+  nav: { courses: "과목", about: "선생님 소개", how: "진행 방식", faq: "자주 묻는 질문", login: "로그인", contact: "이메일 문의" },
   switchLabel: "English",
   switchHref: "/",
   cta: "수업 신청",

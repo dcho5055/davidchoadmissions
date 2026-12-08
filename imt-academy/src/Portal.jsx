@@ -10,11 +10,11 @@ const label = "block text-sm font-semibold text-[#14284b]";
 const T = {
   ko: {
     switch: "English",
-    portal: "학생 포털",
-    signInTitle: "학생·부모님 로그인",
+    portal: "IMT Academy",
+    page: { Parent: "학부모 페이지", Student: "학생 페이지" },
+    signInTitle: "로그인",
     signInText: "구글 계정으로 로그인하거나 가입하세요. 처음 가입하시면 선생님이 확인한 뒤 이용하실 수 있습니다.",
     signOut: "로그아웃",
-    admin: "관리자",
     howTitle: "이용 방법",
     howSteps: [
       ["구글 계정으로 로그인", "상담 신청서에 적으신 이메일의 구글 계정으로 로그인하시면 바로 들어오실 수 있습니다. 학생도 자기 구글 계정으로 가입할 수 있고, 선생님이 확인한 뒤 연결됩니다."],
@@ -78,11 +78,11 @@ const T = {
   },
   en: {
     switch: "한국어",
-    portal: "Student Portal",
-    signInTitle: "Student & parent sign in",
+    portal: "IMT Academy",
+    page: { Parent: "Parent page", Student: "Student page" },
+    signInTitle: "Log in",
     signInText: "Sign in or sign up with your Google account. New accounts are activated after Mr. Cho confirms them.",
     signOut: "Sign out",
-    admin: "Admin",
     howTitle: "How it works",
     howSteps: [
       ["Sign in with Google", "Use the Google account for the email you put on the request form and you're in right away. Students can sign up with their own Google account too; Mr. Cho will connect it."],
@@ -310,6 +310,7 @@ export default function Portal() {
         const d = await res.json();
         if (!alive) return;
         if (d.me?.admin) return window.location.replace("/admin/");
+        if (d.tutor) return window.location.replace("/tutor/");
         if (d.pending) return setView({ kind: "pending", me: d.me, note: d.signupNote });
         setView({ kind: "ready", ...d });
         setLang((l) => l || (d.me.role === "Student" ? "en" : d.data.student.lang));
@@ -403,11 +404,10 @@ export default function Portal() {
           </section>
         )}
         {view.kind === "signedOut" && <div className="mt-6"><HowTo c={c} open /></div>}
-        {view.kind === "signedOut" && <p className="mt-8 text-center"><a href="/admin/" className="text-sm text-slate-500 underline-offset-4 hover:text-[#14284b] hover:underline">{c.admin}</a></p>}
         {view.kind === "pending" && <Pending c={c} me={view.me} note={view.note} />}
         {data && (
           <>
-            <p className={`text-sm font-semibold text-[#b5651d] ${L === "ko" ? "tracking-[0.08em]" : "uppercase tracking-[0.2em]"}`}>{c.portal}</p>
+            <p className={`text-sm font-semibold text-[#b5651d] ${L === "ko" ? "tracking-[0.08em]" : "uppercase tracking-[0.2em]"}`}>{c.page[view.me.role] || c.page.Parent}</p>
             {view.students.length > 1 ? (
               <select value={data.student.id} onChange={(e) => setStudentId(e.target.value)} className="mt-3 rounded-xl border border-black/10 bg-white px-3 py-2 text-2xl font-bold text-[#14284b]">
                 {view.students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
