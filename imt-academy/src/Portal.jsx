@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import GoogleButton from "./GoogleButton.jsx";
 
 const MAX_RAW = 3_000_000;
 const serif = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.025em" };
@@ -12,6 +13,7 @@ const T = {
     signInTitle: "학생·부모님 로그인",
     signInText: "구글 계정으로 로그인하거나 가입하세요. 처음 가입하시면 선생님이 확인한 뒤 이용하실 수 있습니다.",
     signOut: "로그아웃",
+    admin: "관리자",
     howTitle: "이용 방법",
     howSteps: [
       ["구글 계정으로 로그인", "상담 신청서에 적으신 이메일의 구글 계정으로 로그인하시면 바로 들어오실 수 있습니다. 학생도 자기 구글 계정으로 가입할 수 있고, 선생님이 확인한 뒤 연결됩니다."],
@@ -74,6 +76,7 @@ const T = {
     signInTitle: "Student & parent sign in",
     signInText: "Sign in or sign up with your Google account. New accounts are activated after Mr. Cho confirms them.",
     signOut: "Sign out",
+    admin: "Admin",
     howTitle: "How it works",
     howSteps: [
       ["Sign in with Google", "Use the Google account for the email you put on the request form and you're in right away. Students can sign up with their own Google account too; Mr. Cho will connect it."],
@@ -200,58 +203,8 @@ function Session({ s, c, lang }) {
   );
 }
 
-let gsiPromise;
-function loadGsi() {
-  gsiPromise ||= new Promise((resolve, reject) => {
-    const el = document.createElement("script");
-    el.src = "https://accounts.google.com/gsi/client";
-    el.async = true;
-    el.onload = () => resolve(window.google);
-    el.onerror = reject;
-    document.head.appendChild(el);
-  });
-  return gsiPromise;
-}
-
 const post = (body) =>
   fetch("/api/portal", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
-
-function GoogleButton({ c, lang, onDone }) {
-  const [msg, setMsg] = useState("");
-  const ref = useRef(null);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const { clientId } = await fetch("/api/portal?config").then((r) => r.json());
-        if (!clientId) throw new Error("missing");
-        const google = await loadGsi();
-        if (!alive) return;
-        google.accounts.id.initialize({
-          client_id: clientId,
-          callback: async ({ credential }) => {
-            const res = await post({ action: "google", credential });
-            if (res.ok) return onDone();
-            const d = await res.json().catch(() => ({}));
-            setMsg(d.error === "account_mismatch" ? c.mismatch : c.googleFail);
-          },
-        });
-        google.accounts.id.renderButton(ref.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: lang });
-      } catch (e) {
-        if (alive) setMsg(e?.message === "missing" ? c.googleMissing : c.googleFail);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [c, lang, onDone]);
-  return (
-    <div>
-      <div ref={ref} className="min-h-[44px]" />
-      {msg && <p className="mt-3 text-sm text-[#b5651d]">{msg}</p>}
-    </div>
-  );
-}
 
 function Pending({ c, me, note, onSent }) {
   const [v, setV] = useState({ role: me.role || "Parent", studentName: "", note: "" });
@@ -417,6 +370,7 @@ export default function Portal() {
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <a href="/" className="text-xl font-semibold tracking-tight text-[#14284b]" style={serif}>IMT Academy</a>
           <div className="flex items-center gap-2">
+            {view.me?.admin && <a href="/admin/" className="rounded-full bg-[#14284b] px-3 py-1.5 text-sm font-medium text-white">{c.admin}</a>}
             <button type="button" onClick={() => setLang(L === "ko" ? "en" : "ko")} className="rounded-full border border-black/10 px-3 py-1.5 text-sm font-medium text-slate-600 hover:border-[#14284b] hover:text-[#14284b]">{c.switch}</button>
             {(view.kind === "ready" || view.kind === "pending") && (
               <button type="button" onClick={signOut} className="rounded-full px-3 py-1.5 text-sm font-medium text-slate-500 hover:text-[#14284b]">{c.signOut}</button>
@@ -433,10 +387,11 @@ export default function Portal() {
             <p className={`text-sm font-semibold text-[#b5651d] ${L === "ko" ? "tracking-[0.08em]" : "uppercase tracking-[0.2em]"}`}>{c.portal}</p>
             <h1 className="mt-3 text-3xl text-[#14284b]" style={serif}>{c.signInTitle}</h1>
             <p className="mt-3 leading-7 text-slate-600">{c.signInText}</p>
-            <div className="mt-6"><GoogleButton c={c} lang={L} onDone={refresh} /></div>
+            <div className="mt-6"><GoogleButton endpoint="/api/portal" c={c} lang={L} onDone={refresh} /></div>
           </section>
         )}
         {view.kind === "signedOut" && <div className="mt-6"><HowTo c={c} open /></div>}
+        {view.kind === "signedOut" && <p className="mt-8 text-center"><a href="/admin/" className="text-sm text-slate-500 underline-offset-4 hover:text-[#14284b] hover:underline">{c.admin}</a></p>}
         {view.kind === "pending" && <Pending c={c} me={view.me} note={view.note} />}
         {data && (
           <>

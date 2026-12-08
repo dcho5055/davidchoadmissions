@@ -13,6 +13,7 @@ export default defineConfig({
         start: resolve(__dirname, 'start/index.html'),
         koStart: resolve(__dirname, 'ko/start/index.html'),
         portal: resolve(__dirname, 'portal/index.html'),
+        admin: resolve(__dirname, 'admin/index.html'),
       },
     },
   },
