@@ -14,6 +14,7 @@ export default defineConfig({
         koStart: resolve(__dirname, 'ko/start/index.html'),
         portal: resolve(__dirname, 'portal/index.html'),
         admin: resolve(__dirname, 'admin/index.html'),
+        tutor: resolve(__dirname, 'tutor/index.html'),
       },
     },
   },

@@ -1,10 +1,10 @@
-/* global Buffer */
-import { timingSafeEqual } from "node:crypto";
 import { BASE_ID, airtable, json } from "./_airtable.js";
 import { packageHours } from "./_hours.js";
-import { GOOGLE_CLIENT_ID, adminCookie, isAdmin, sign, verifyGoogle } from "./_auth.js";
+import { GOOGLE_CLIENT_ID, adminCookie, isAdmin, verifyGoogle } from "./_auth.js";
+import { clearCookie, getLogin, makeCookie, readSession, withCookie } from "./_session.js";
 
-// Student/parent portal at imtacademy.net/portal/ — sign in with Google.
+// Sign-in for everyone, and the student/parent portal, at imtacademy.net/portal/. After Google sign-in the page goes by
+// role: David → /admin/, tutors → /tutor/ (api/portal/tutor.js), parents and students stay here.
 // Session cookies are signed with PORTAL_SECRET, or a key derived from AIRTABLE_TOKEN when that isn't set.
 // Access: Airtable "Logins" table. An Active login linked to Students sees those students.
 // A Google account that isn't registered yet can sign up; it is saved inactive until David approves.
@@ -16,8 +16,6 @@ const T = {
   logins: "tbls7FP7NuRYsKzan",
 };
 const REQ_FILES_FIELD = "fldXeMMzUKBN0MayR"; // Requests → Files
-const COOKIE = "imt_portal";
-const SESSION_DAYS = 30;
 const MAX_BASE64 = 4_300_000;
 const ALLOWED = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
 const UPLOAD_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -27,35 +25,7 @@ const str = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : 
 const isRec = (id) => /^rec[A-Za-z0-9]{14}$/.test(id || "");
 const q = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
-// ---------- session cookie ----------
-function makeCookie(loginId) {
-  const exp = Date.now() + SESSION_DAYS * 864e5;
-  const payload = `${loginId}.${exp}`;
-  return `${COOKIE}=${payload}.${sign(payload)}; Path=/api/portal; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
-}
-const clearCookie = `${COOKIE}=; Path=/api/portal; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
-function readSession(request) {
-  const m = (request.headers.get("cookie") || "").match(new RegExp(`${COOKIE}=([^;]+)`));
-  if (!m) return null;
-  const [id, exp, sig] = m[1].split(".");
-  if (!isRec(id) || !(Number(exp) > Date.now()) || !sig) return null;
-  const a = Buffer.from(sign(`${id}.${exp}`));
-  const b = Buffer.from(sig);
-  return a.length === b.length && timingSafeEqual(a, b) ? id : null;
-}
-function withCookie(res, cookie) {
-  res.headers.append("set-cookie", cookie);
-  return res;
-}
-
 // ---------- data ----------
-async function getLogin(id) {
-  try {
-    return await airtable(api(T.logins, `/${id}`));
-  } catch {
-    return null;
-  }
-}
 async function byIds(table, ids, extra = "") {
   if (!ids?.length) return [];
   const ors = ids.slice(0, 100).map((id) => `RECORD_ID()='${id}'`).join(",");
@@ -94,7 +64,7 @@ async function studentData(st, role) {
         struggles: r.fields.Struggles || "",
         homework: r.fields["Next steps - Student"] || "",
         next: r.fields["Next session"] || "",
-        report: r.fields["Parent report (KO)"] || "",
+        report: role === "Student" ? "" : r.fields["Parent report (KO)"] || "", // written for the parents
       }))
       .sort((a, b) => b.date.localeCompare(a.date)),
     requests: requests
@@ -122,6 +92,7 @@ export async function GET(request) {
     const login = id && (await getLogin(id));
     if (!login) return withCookie(json({ error: "signed_out" }, 401), clearCookie);
     if (!login.fields.Active) return json({ me: me(login), pending: true, signupNote: login.fields["Sign-up note"] || "" });
+    if (login.fields.Role === "Tutor") return json({ me: me(login), tutor: true });
     const students = await allowedStudents(login);
     if (!students.length) return json({ me: me(login), pending: true, signupNote: login.fields["Sign-up note"] || "" });
     const want = url.searchParams.get("s");
@@ -180,6 +151,7 @@ export async function POST(request) {
       return json({ ok: true });
     }
 
+    if (login.fields.Role === "Tutor") return json({ error: "forbidden" }, 403);
     const students = await allowedStudents(login);
     const st = students.find((s) => s.id === b.studentId);
     if (!st) return json({ error: "forbidden" }, 403);
