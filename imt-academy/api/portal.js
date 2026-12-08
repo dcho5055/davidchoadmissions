@@ -1,7 +1,7 @@
 /* global Buffer */
 import { timingSafeEqual } from "node:crypto";
 import { BASE_ID, airtable, json } from "./_airtable.js";
-import { GOOGLE_CLIENT_ID, isAdmin, sign, verifyGoogle } from "./_auth.js";
+import { GOOGLE_CLIENT_ID, adminCookie, isAdmin, sign, verifyGoogle } from "./_auth.js";
 
 // Student/parent portal at imtacademy.net/portal/ — sign in with Google.
 // Session cookies are signed with PORTAL_SECRET, or a key derived from AIRTABLE_TOKEN when that isn't set.
@@ -141,6 +141,8 @@ export async function POST(request) {
     if (b?.action === "google") {
       const g = await verifyGoogle(b.credential);
       if (!g) return json({ error: "bad_google_token" }, 401);
+      // David is the admin, not a parent or student: sign him in to /admin/ and create no portal login.
+      if (isAdmin(g.email)) return withCookie(json({ ok: true, admin: true }), adminCookie(g.email));
       const f = encodeURIComponent(`LOWER({Login})='${q(g.email)}'`);
       const found = (await airtable(api(T.logins, `?maxRecords=1&filterByFormula=${f}`))).records?.[0];
       let login;

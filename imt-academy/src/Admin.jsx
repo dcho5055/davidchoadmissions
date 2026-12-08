@@ -168,6 +168,17 @@ function LoginForm({ login, students, reload, onClose, onNewStudent }) {
 function LoginRow({ login, students, reload }) {
   const [mode, setMode] = useState("");
   const names = login.students.map((id) => students.find((s) => s.id === id)?.name).filter(Boolean).join(", ");
+  if (login.admin) {
+    return (
+      <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+        <div className="min-w-0">
+          <p className="break-words font-semibold text-[#14284b]">{login.name || login.email}</p>
+          <p className="break-words text-sm text-slate-500">{login.email} · 모든 학생을 관리합니다</p>
+        </div>
+        <span className="rounded-full bg-[#14284b] px-3 py-1.5 text-xs font-semibold text-white">관리자</span>
+      </div>
+    );
+  }
   if (mode === "edit") return <LoginForm login={login} students={students} reload={reload} onClose={() => setMode("")} onNewStudent={() => setMode("new")} />;
   if (mode === "new") {
     const name = login.note.match(/^Student name: (.*)$/m)?.[1]?.trim() || (login.role === "Student" ? login.name : "");
@@ -306,7 +317,7 @@ function Logins({ d, reload }) {
   return (
     <div className="space-y-4">
       {adding ? <LoginForm students={d.students} reload={reload} onClose={() => setAdding(false)} /> : <button className={primary} onClick={() => setAdding(true)}>로그인 추가</button>}
-      {d.logins.map((l) => <LoginRow key={l.id} login={l} students={d.students} reload={reload} />)}
+      {[...d.logins].sort((a, b) => Number(b.admin) - Number(a.admin)).map((l) => <LoginRow key={l.id} login={l} students={d.students} reload={reload} />)}
     </div>
   );
 }
@@ -346,7 +357,7 @@ export default function Admin() {
 
   const d = view.d;
   const name = (id, fallback = "학생 연결 안 됨") => d.students.find((s) => s.id === id)?.name || fallback;
-  const pending = d ? d.logins.filter((l) => !l.active && !l.students.length) : [];
+  const pending = d ? d.logins.filter((l) => !l.admin && !l.active && !l.students.length) : [];
   const newReq = d ? d.requests.filter((r) => r.status === "New") : [];
   const newInq = d ? d.inquiries.filter((q) => q.status === "New") : [];
   const hidden = d ? d.sessions.filter((s) => !s.show) : [];

@@ -1,7 +1,7 @@
 /* global Buffer */
 import { timingSafeEqual } from "node:crypto";
 import { BASE_ID, TABLE_ID, airtable, json } from "./_airtable.js";
-import { isAdmin, sign, verifyGoogle } from "./_auth.js";
+import { ADMIN_COOKIE as COOKIE, adminCookie, clearAdminCookie, isAdmin, signAdmin, verifyGoogle } from "./_auth.js";
 
 // David's admin page at imtacademy.net/admin/. Only Google accounts in isAdmin() get in;
 // every request re-checks the signed cookie. Nothing here deletes records or sends email.
@@ -13,8 +13,6 @@ const T = {
   logins: "tbls7FP7NuRYsKzan",
   inquiries: TABLE_ID,
 };
-const COOKIE = "imt_admin";
-const SESSION_DAYS = 7;
 const REQUEST_STATUS = ["New", "Planned", "Done"];
 const INQUIRY_STATUS = ["New", "Analyzing", "Proposal sent", "Trial booked", "Enrolled", "Not a fit"];
 
@@ -25,12 +23,6 @@ const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const q = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
 // ---------- session cookie (separate from the portal's) ----------
-const cookie = (value, age) => `${COOKIE}=${value}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`;
-const signAdmin = (payload) => sign(`admin-v1|${payload}`);
-function makeCookie(email) {
-  const payload = `${Buffer.from(email).toString("base64url")}.${Date.now() + SESSION_DAYS * 864e5}`;
-  return cookie(`${payload}.${signAdmin(payload)}`, SESSION_DAYS * 86400);
-}
 function readAdmin(request) {
   const m = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
   if (!m) return null;
@@ -89,7 +81,7 @@ async function overview() {
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)),
     logins: logins
       .map(({ id, createdTime, fields: f }) => ({
-        id, email: f.Login || "", name: f.Name || "", role: f.Role || "", active: Boolean(f.Active), students: f.Students || [],
+        id, email: f.Login || "", name: f.Name || "", role: f.Role || "", active: Boolean(f.Active), admin: isAdmin(f.Login), students: f.Students || [],
         lastLogin: f["Last login"] || "", note: f["Sign-up note"] || "", date: createdTime,
       }))
       .sort(byDate),
@@ -235,9 +227,9 @@ export async function POST(request) {
       const g = await verifyGoogle(b.credential);
       if (!g) return json({ error: "bad_google_token" }, 401);
       if (!isAdmin(g.email)) return json({ error: "not_admin" }, 403);
-      return withCookie(json({ ok: true }), makeCookie(g.email));
+      return withCookie(json({ ok: true }), adminCookie(g.email));
     }
-    if (b?.action === "logout") return withCookie(json({ ok: true }), cookie("", 0));
+    if (b?.action === "logout") return withCookie(json({ ok: true }), clearAdminCookie);
 
     if (!readAdmin(request)) return json({ error: "signed_out" }, 401);
     if (!Object.hasOwn(actions, b?.action)) return json({ error: "bad_request" }, 400);
