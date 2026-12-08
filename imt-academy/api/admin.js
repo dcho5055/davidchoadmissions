@@ -62,6 +62,17 @@ const create = (table, fields) => airtable(api(table), { method: "POST", body: J
 const update = (table, id, fields) => airtable(api(table, `/${id}`), { method: "PATCH", body: JSON.stringify({ fields }) });
 
 const files = (list) => (list || []).map((f) => ({ name: f.filename, url: f.url }));
+// Zoom's emailed "launch/hub?...&mid=" links fail (500) if any part is cut off, so open the summary page itself.
+function zoomSummary(link) {
+  try {
+    const u = new URL(link);
+    const mid = u.searchParams.get("mid");
+    if (u.pathname === "/launch/hub" && mid && u.hostname.endsWith(".zoom.us")) return `${u.origin}/user/meeting/summary?meetingId=${encodeURIComponent(mid)}`;
+  } catch {
+    return "";
+  }
+  return link;
+}
 const byDate = (a, b) => String(b.date).localeCompare(String(a.date));
 
 async function overview() {
@@ -93,7 +104,7 @@ async function overview() {
         id, student: f["Student record"]?.[0] || "", studentName: f.Student || "", title: f.Session || "", date: f.Date || createdTime,
         topics: f["Topics covered"] || "", struggles: f.Struggles || "", homework: f["Next steps - Student"] || "", mine: f["Next steps - David"] || "",
         next: f["Next session"] || "", report: f["Parent report (KO)"] || "", sent: Boolean(f["Report sent"]), show: Boolean(f["Show in portal"]),
-        zoom: f["Zoom summary link"] || "",
+        zoom: zoomSummary(f["Zoom summary link"]),
       }))
       .sort(byDate),
     inquiries: inquiries
