@@ -73,7 +73,7 @@ async function overview() {
       .map(({ id, fields: f }) => ({
         id, name: f.Student || "", active: Boolean(f.Active), grade: f.Grade || "", school: f.School || "", course: f.Course || "",
         parentName: f["Parent name"] || "", parentEmail: f["Parent email"] || "", parentPhone: f["Parent phone"] || "",
-        keyword: f["Calendar keyword"] || "", lang: f["Portal language"] || "Korean",
+        keyword: f["Calendar keyword"] || "", lang: f["Portal language"] || "Korean", autoReport: Boolean(f["Auto report"]),
       }))
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)),
     logins: logins
@@ -143,6 +143,8 @@ const actions = {
       "Parent phone": str(b.parentPhone, 40) || null,
       "Calendar keyword": str(b.keyword, 60) || (!b.id && first.length >= 2 ? first : null),
       "Portal language": b.lang === "English" ? "English" : "Korean",
+      // Read by David's scheduled lesson task: checked = email the post-lesson report to the parents without review.
+      "Auto report": b.autoReport === true,
     };
     const rec = b.id ? await update(T.students, b.id, fields) : await create(T.students, fields);
     // The student is saved; report a login problem without making the form look unsaved (a retry would duplicate it).
