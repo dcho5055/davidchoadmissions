@@ -25,6 +25,9 @@ export async function POST(request) {
   if (!student || !parentName || (!phone && !email)) return json({ error: "missing_fields" }, 400);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "bad_email" }, 400);
 
+  const studentEmail = str(b.studentEmail, 200).toLowerCase();
+  if (studentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail)) return json({ error: "bad_email" }, 400);
+
   const testDate = /^\d{4}-\d{2}-\d{2}$/.test(str(b.testDate)) ? str(b.testDate) : undefined;
 
   const fields = {
@@ -61,7 +64,7 @@ export async function POST(request) {
       body: JSON.stringify({ fields, typecast: true }),
     });
     try {
-      await registerPortal(rec.id, { student, email, parentName, phone, grade: fields.Grade, school: fields.School, course: fields.Course, ko: b.lang === "ko" });
+      await registerPortal(rec.id, { student, email, studentEmail, parentName, phone, grade: fields.Grade, school: fields.School, course: fields.Course, ko: b.lang === "ko" });
     } catch (e) {
       console.error("portal registration failed", e); // the inquiry itself is saved; don't fail the form
     }
@@ -88,6 +91,7 @@ async function registerPortal(inquiryId, p) {
   if (p.email) sf["Parent email"] = p.email;
   if (p.phone) sf["Parent phone"] = p.phone;
   const st = await airtable(url(STUDENTS), { method: "POST", body: JSON.stringify({ fields: sf, typecast: true }) });
+  if (p.studentEmail && p.studentEmail !== p.email.toLowerCase()) await addStudentLogin(url, p, st.id).catch((e) => console.error("student login failed", e));
   if (!p.email) return;
 
   const email = p.email.toLowerCase();
@@ -105,4 +109,15 @@ async function registerPortal(inquiryId, p) {
       body: JSON.stringify({ fields: { Login: email, Name: p.parentName, Role: "Parent", Students: [st.id], Active: true } }),
     });
   }
+}
+
+// Let the student sign in too. An email that already has access (or was stopped by David) is left as it is.
+async function addStudentLogin(url, p, studentId) {
+  const f = encodeURIComponent(`LOWER({Login})='${p.studentEmail.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`);
+  const found = (await airtable(url(LOGINS, `?maxRecords=1&filterByFormula=${f}`))).records?.[0];
+  if (found) return;
+  await airtable(url(LOGINS), {
+    method: "POST",
+    body: JSON.stringify({ fields: { Login: p.studentEmail, Name: p.student, Role: "Student", Students: [studentId], Active: true } }),
+  });
 }

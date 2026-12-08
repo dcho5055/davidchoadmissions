@@ -145,7 +145,34 @@ function Section({ title, note, children }) {
 }
 
 // ---------- students ----------
-function StudentForm({ student, seed, reload, onClose }) {
+const studentLogins = (d, id) => d.logins.filter((l) => l.role === "Student" && l.active && l.students.includes(id));
+
+// Opens a ready-written email in David's Gmail; he presses Send.
+function guideMail(s, emails) {
+  const body = `Hi ${s.name.split(/\s+/)[0]},
+
+Before each lesson, please upload what you're working on in school to our website. I'll go through it, find the parts that need work, and prepare your lesson around them.
+
+How to upload:
+1. Go to https://www.imtacademy.net/portal/ and choose "Continue with Google". Sign in with this email address (${emails[0]}).
+2. Write what your class is covering and anything that confuses you. Add your test date if you have one.
+3. Attach photos or PDFs and press Send.
+
+Please upload your notes and the answers together. Answers can be the answer key, your teacher's completed notes, or your own work. Graded tests and quizzes help a lot too.
+
+The day before our lesson is best, so I have time to prepare.
+
+Full guide: https://www.imtacademy.net/guide/
+
+If anything doesn't work, just reply to this email.
+
+David Cho
+IMT Academy`;
+  const q = new URLSearchParams({ authuser: "dcho5055@gmail.com", view: "cm", fs: "1", to: emails.join(","), su: "Before each lesson: please upload your class notes", body });
+  return `https://mail.google.com/mail/?${q}`;
+}
+
+function StudentForm({ d, student, seed, reload, onClose }) {
   const t = useT();
   const s = student || seed || {};
   const [v, setV] = useState({
@@ -154,6 +181,8 @@ function StudentForm({ student, seed, reload, onClose }) {
     grantParent: !student, autoReport: student ? student.autoReport : true,
   });
   const { busy, error, save } = useSave(reload, onClose);
+  const registered = student ? studentLogins(d, student.id) : [];
+  const parentAllowed = student && d.logins.some((l) => l.active && l.students.includes(student.id) && l.email.toLowerCase() === v.parentEmail.trim().toLowerCase());
   const set = (k) => (e) => setV((o) => ({ ...o, [k]: e.target.value }));
   const flag = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
   return (
@@ -167,14 +196,23 @@ function StudentForm({ student, seed, reload, onClose }) {
         <Field label={t("부모님 이름", "Parent name")} value={v.parentName} onChange={set("parentName")} />
         <Field label={t("부모님 전화", "Parent phone")} type="tel" value={v.parentPhone} onChange={set("parentPhone")} />
         <Field label={t("부모님 이메일", "Parent email")} type="email" value={v.parentEmail} onChange={set("parentEmail")} />
-        <Field label={student ? t("학생 로그인 추가 (구글 이메일)", "Add student login (Google email)") : t("학생 이메일 (구글)", "Student email (Google)")} type="email" value={v.studentEmail} onChange={set("studentEmail")}
-          hint={t("적으면 학생도 포털에 바로 로그인할 수 있습니다.", "The student can sign in to the portal right away.")} />
+        {registered.length ? (
+          <div className="text-sm">
+            <p className="font-semibold text-[#14284b]">{t("학생 이메일", "Student email")}</p>
+            {registered.map((l) => <p key={l.id} className="mt-2.5 break-words text-base">{l.email}</p>)}
+            <p className="mt-1 text-xs text-slate-500">{t("포털 로그인이 허용되어 있습니다. ‘로그인’에서 바꿀 수 있습니다.", "Can sign in to the portal. Change it under Logins.")}</p>
+          </div>
+        ) : (
+          <Field label={t("학생 이메일 (구글)", "Student email (Google)")} type="email" value={v.studentEmail} onChange={set("studentEmail")}
+            hint={t("적으면 학생이 포털에 로그인해 학교 자료를 올릴 수 있습니다.", "Lets the student sign in and upload class materials.")} />
+        )}
         <Field label={t("캘린더 키워드", "Calendar keyword")} value={v.keyword} onChange={set("keyword")}
           hint={t("캘린더 수업 제목에 들어가는 이름. 새 학생은 비워 두면 이름 첫 단어를 씁니다.", "The name used in calendar lesson titles. If left empty, a new student's first name is used.")} />
         <Select label={t("리포트·포털 언어", "Report and portal language")} value={v.lang} onChange={set("lang")} options={{ Korean: ["한국어", "Korean"], English: ["영어", "English"] }} />
       </div>
       <div className="space-y-2.5">
-        {v.parentEmail && <Check label={t("이 부모님 이메일로 포털 로그인 허용", "Let this parent email sign in to the portal")} checked={v.grantParent} onChange={flag("grantParent")} />}
+        {parentAllowed && <p className="text-sm text-slate-600">{t("이 부모님 이메일은 포털 로그인이 허용되어 있습니다.", "This parent email can already sign in to the portal.")}</p>}
+        {v.parentEmail && !parentAllowed && <Check label={t("이 부모님 이메일로 포털 로그인 허용", "Let this parent email sign in to the portal")} checked={v.grantParent} onChange={flag("grantParent")} />}
         <Check label={t("수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)", "Email the lesson report to the parents automatically (sent without your review)")} checked={v.autoReport} onChange={flag("autoReport")} />
         {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">{t("부모님 이메일을 넣어야 리포트가 발송됩니다.", "Add a parent email so the report can be sent.")}</p>}
         <Check label={t("현재 학생 (끄면 포털에서 이 학생이 보이지 않습니다)", "Current student (turn off to hide this student in the portal)")} checked={v.active} onChange={flag("active")} />
@@ -185,8 +223,9 @@ function StudentForm({ student, seed, reload, onClose }) {
   );
 }
 
-function StudentRow({ s, onEdit }) {
+function StudentRow({ d, s, onEdit }) {
   const t = useT();
+  const emails = studentLogins(d, s.id).map((l) => l.email);
   return (
     <div className={row}>
       <div className="flex items-center justify-between gap-3">
@@ -199,6 +238,13 @@ function StudentRow({ s, onEdit }) {
         <Fact label={t("부모님", "Parent")}>{[s.parentName, s.parentEmail, s.parentPhone].filter(Boolean).map((x) => <span key={x} className="block">{x}</span>)}</Fact>
         <Fact label={t("리포트 자동 발송", "Automatic report")}>{s.autoReport ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
       </dl>
+      {s.active && (
+        <p className="mt-3 text-sm text-slate-600">
+          {emails.length ? (
+            <>{t("학생 이메일", "Student email")} <span className="break-words">{emails.join(", ")}</span>{" "}<span className="ml-2 inline-block"><Out href={guideMail(s, emails)}>{t("자료 올리기 안내 메일 쓰기", "Write the upload instructions email")}</Out></span></>
+          ) : t("학생 이메일이 없습니다. ‘수정’에서 넣으면 자료 올리기 안내를 보낼 수 있습니다.", "No student email. Add one under Edit to send the upload instructions.")}
+        </p>
+      )}
     </div>
   );
 }
@@ -216,10 +262,10 @@ function Students({ d, reload }) {
   ].filter(([, , list]) => list.length);
   return (
     <div className="space-y-8">
-      {edit === "new" ? <div className={panel}><StudentForm reload={reload} onClose={close} /></div> : <button className={primary} onClick={() => setEdit("new")}>{t("새 학생 등록", "Add student")}</button>}
+      {edit === "new" ? <div className={panel}><StudentForm d={d} reload={reload} onClose={close} /></div> : <button className={primary} onClick={() => setEdit("new")}>{t("새 학생 등록", "Add student")}</button>}
       {groups.map(([title, note, list]) => (
         <Section key={title} title={title} note={note}>
-          {list.map((s) => (edit === s.id ? <StudentForm key={s.id} student={s} reload={reload} onClose={close} /> : <StudentRow key={s.id} s={s} onEdit={() => setEdit(s.id)} />))}
+          {list.map((s) => (edit === s.id ? <StudentForm key={s.id} d={d} student={s} reload={reload} onClose={close} /> : <StudentRow key={s.id} d={d} s={s} onEdit={() => setEdit(s.id)} />))}
         </Section>
       ))}
     </div>

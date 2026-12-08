@@ -17,18 +17,19 @@ const T = {
     howTitle: "이용 방법",
     howSteps: [
       ["구글 계정으로 로그인", "상담 신청서에 적으신 이메일의 구글 계정으로 로그인하시면 바로 들어오실 수 있습니다. 학생도 자기 구글 계정으로 가입할 수 있고, 선생님이 확인한 뒤 연결됩니다."],
-      ["학교 자료 올리기", "최근 시험지, 수업 노트·학습지, 다가오는 시험 범위를 사진이나 PDF로 올려 주세요. 휴대폰으로 찍은 사진 그대로 괜찮습니다."],
+      ["학교 자료 올리기", "최근 시험지, 수업 노트·학습지와 그 답, 다가오는 시험 범위를 사진이나 PDF로 올려 주세요. 휴대폰으로 찍은 사진 그대로 괜찮습니다."],
       ["수업 기록·리포트 확인", "매 수업이 끝나면 배운 내용, 보완할 점, 다음 수업까지 할 일과 부모님 리포트가 이 페이지에 쌓입니다. 리포트는 이메일로도 보내 드립니다."],
     ],
     firstTitle: "처음 오셨나요? 먼저 학교 자료를 올려 주세요",
     firstText: "학교 선생님이 무엇을 가르치고 시험이 어떻게 나오는지 알아야 그 수준에 맞춰 수업을 준비할 수 있습니다. 아래 칸에 이렇게 올려 주세요.",
     firstList: [
       "최근 시험지·퀴즈 (채점된 것이면 더 좋습니다)",
-      "수업 노트, 학습지, 숙제",
+      "수업 노트와 학습지, 숙제 — 답도 같이 올려 주세요 (답지, 선생님이 채운 노트, 본인 풀이)",
       "다음 시험 날짜와 범위 (선생님이 준 안내문이나 스터디 가이드)",
       "학생이 어려워하는 문제나 단원",
     ],
     firstTip: "한 번에 10개까지 올릴 수 있고, 여러 번 나눠 올려도 됩니다.",
+    guide: "자세한 안내 (영어)",
     filesHint: "휴대폰 사진·스크린샷·PDF 모두 됩니다. 한 번에 10개까지.",
     pendingTitle: "가입 확인 중입니다",
     pendingText: "선생님이 확인하면 바로 이용하실 수 있습니다. 아래 정보를 알려 주시면 더 빨리 연결해 드립니다.",
@@ -42,7 +43,7 @@ const T = {
     mismatch: "이 이메일은 다른 구글 계정에 연결되어 있습니다. 선생님께 문의해 주세요.",
     loadError: "불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
     askTitle: "다음 수업에 배우고 싶은 내용",
-    askIntro: "궁금한 단원, 어려운 숙제, 다가오는 시험 범위를 미리 올려 주세요. 수업 전에 확인하고 준비하겠습니다.",
+    askIntro: "학교에서 배우는 내용, 어려운 숙제, 다가오는 시험 범위를 수업 전에 올려 주세요. 노트와 답을 같이 올리면 분석해서 수업을 준비하겠습니다.",
     askPh: "예: 다음 주 금요일 Unit 6 시험 — 삼각비 응용문제, 숙제 12번이 이해가 안 돼요",
     by: "작성자",
     byStudent: "학생",
@@ -80,18 +81,19 @@ const T = {
     howTitle: "How it works",
     howSteps: [
       ["Sign in with Google", "Use the Google account for the email you put on the request form and you're in right away. Students can sign up with their own Google account too; Mr. Cho will connect it."],
-      ["Upload school materials", "Share recent tests, class notes or worksheets, and what's on the next test — photos or PDFs. Phone photos are fine."],
+      ["Upload school materials", "Share recent tests, class notes or worksheets with the answers, and what's on the next test — photos or PDFs. Phone photos are fine."],
       ["See lesson notes and reports", "After every lesson, what we covered, what to work on, homework and the parent report appear here. Reports are also emailed."],
     ],
     firstTitle: "New here? Start by uploading school materials",
     firstText: "Knowing what the teacher covers and how the tests look lets Mr. Cho prepare lessons at exactly that level. Please share:",
     firstList: [
       "Recent tests or quizzes (graded ones are best)",
-      "Class notes, worksheets, homework",
+      "Class notes, worksheets and homework, together with the answers (answer key, completed notes or your own work)",
       "Next test date and topics (study guide or teacher's notice)",
       "Problems or units the student finds hard",
     ],
     firstTip: "Up to 10 files at a time — you can upload more anytime.",
+    guide: "See the student guide",
     filesHint: "Phone photos, screenshots and PDFs all work. Up to 10 at a time.",
     pendingTitle: "Your account is waiting for approval",
     pendingText: "Mr. Cho will connect your account soon. Tell us who you are so it's faster.",
@@ -105,7 +107,7 @@ const T = {
     mismatch: "This email is linked to a different Google account. Please contact Mr. Cho.",
     loadError: "Could not load. Please try again in a moment.",
     askTitle: "What do you want to work on next?",
-    askIntro: "Share topics you're stuck on, homework questions or what's on your next test. Mr. Cho will review it before the lesson.",
+    askIntro: "Before each lesson, share what your class is covering, homework questions or your next test. Upload your notes and the answers together, and Mr. Cho will go through them and prepare your lesson.",
     askPh: "e.g. Unit 6 test next Friday — trig word problems; I don't get homework #12",
     by: "From",
     byStudent: "Student",
@@ -301,7 +303,7 @@ export default function Portal() {
         if (d.me?.admin) return window.location.replace("/admin/");
         if (d.pending) return setView({ kind: "pending", me: d.me, note: d.signupNote });
         setView({ kind: "ready", ...d });
-        setLang((l) => l || d.data.student.lang);
+        setLang((l) => l || (d.me.role === "Student" ? "en" : d.data.student.lang));
       })
       .catch(() => alive && setView({ kind: "error" }));
     return () => {
@@ -420,7 +422,7 @@ export default function Portal() {
                 </div>
               )}
               <h2 className="text-xl text-[#14284b]" style={serif}>{c.askTitle}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{c.askIntro}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-500">{c.askIntro} <a href="/guide/" target="_blank" rel="noreferrer" className="font-semibold text-[#14284b] underline underline-offset-2">{c.guide}</a></p>
               <form onSubmit={submit} className="mt-5 space-y-5" noValidate>
                 <textarea rows={4} className={input} placeholder={c.askPh} value={v.text} onChange={(e) => setV({ ...v, text: e.target.value })} />
                 <div className="grid gap-5 sm:grid-cols-2">

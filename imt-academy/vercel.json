@@ -24,6 +24,11 @@
       "source": "/admin",
       "destination": "/admin/",
       "permanent": true
+    },
+    {
+      "source": "/guide",
+      "destination": "/guide/",
+      "permanent": true
     }
   ],
   "functions": {
