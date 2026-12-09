@@ -1,6 +1,7 @@
 import { BASE_ID, TABLE_ID, airtable, json } from "./_airtable.js";
 import { packageHours } from "./_hours.js";
 import { adminCookie, clearAdminCookie, isAdmin, readAdmin, verifyGoogle } from "./_auth.js";
+import { GRADES_TABLE, summary as gradeSummary } from "./_grades.js";
 
 // David's admin page at imtacademy.net/admin/. Only Google accounts in isAdmin() get in;
 // every request re-checks the signed cookie. Nothing here deletes records or sends email.
@@ -11,6 +12,7 @@ const T = {
   requests: "tbl3HOsgDVhKaQ8Q2",
   logins: "tbls7FP7NuRYsKzan",
   inquiries: TABLE_ID,
+  grades: GRADES_TABLE,
 };
 const REQUEST_STATUS = ["New", "Planned", "Done"];
 const INQUIRY_STATUS = ["New", "Analyzing", "Proposal sent", "Trial booked", "Enrolled", "Not a fit"];
@@ -60,7 +62,7 @@ const byDate = (a, b) => String(b.date).localeCompare(String(a.date));
 async function overview() {
   // Airtable allows 5 requests per second per base.
   const [students, logins, requests] = await Promise.all([all(T.students), all(T.logins), all(T.requests)]);
-  const [sessions, inquiries] = await Promise.all([all(T.sessions), all(T.inquiries)]);
+  const [sessions, inquiries, grades] = await Promise.all([all(T.sessions), all(T.inquiries), all(T.grades)]);
   return {
     students: students
       .map(({ id, fields: f }) => ({
@@ -69,6 +71,8 @@ async function overview() {
         keyword: f["Calendar keyword"] || "", lang: f["Portal language"] || "Korean", autoReport: Boolean(f["Auto report"]),
         packageHours: f["Package hours"] || "", packageStart: f["Package start"] || "",
         hours: packageHours(f, sessions.filter((x) => x.fields["Student record"]?.includes(id))),
+        target: f["Target grade"] || "", gradeAlertParent: Boolean(f["Grade alert to parent"]),
+        grades: gradeSummary(grades.filter((x) => x.fields.Student?.includes(id))),
       }))
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)),
     logins: logins
@@ -143,6 +147,8 @@ const actions = {
       "Auto report": b.autoReport === true,
       "Package hours": amount(b.packageHours, 1000),
       "Package start": isDay(b.packageStart) ? b.packageStart : null,
+      "Target grade": ["A", "B", "C"].includes(b.target) ? b.target : null,
+      "Grade alert to parent": b.gradeAlertParent === true,
     };
     const rec = b.id ? await update(T.students, b.id, fields) : await create(T.students, fields);
     // The student is saved; report a login problem without making the form look unsaved (a retry would duplicate it).
