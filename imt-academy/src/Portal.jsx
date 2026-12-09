@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import GoogleButton from "./GoogleButton.jsx";
 import { duration } from "./duration.js";
+import { prepare, toBase64 } from "./files.js";
+import Grades from "./Grades.jsx";
 
 const MAX_RAW = 3_000_000;
 const serif = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.025em" };
@@ -145,32 +147,6 @@ const T = {
     test: "Test",
   },
 };
-
-function toBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(",")[1]);
-    r.onerror = reject;
-    r.readAsDataURL(blob);
-  });
-}
-
-async function prepare(file) {
-  if (!file.type.startsWith("image/")) return { blob: file, type: file.type || "application/pdf", name: file.name };
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bmp.width * scale);
-    canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.82));
-    if (blob) return { blob, type: "image/jpeg", name: file.name.replace(/\.\w+$/, "") + ".jpg" };
-  } catch {
-    // send the original
-  }
-  return { blob: file, type: file.type, name: file.name };
-}
 
 function fmtDate(iso, lang) {
   try {
@@ -426,6 +402,8 @@ export default function Portal() {
                 <p className="mt-1 text-slate-600">{c.hoursUsed(data.hours)}</p>
               </section>
             )}
+
+            {data.student.gradeTracking && <Grades key={data.student.id} studentId={data.student.id} lang={L} course={data.student.course} />}
 
             <section className="mt-10 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
               {data.requests.length === 0 && (

@@ -52,6 +52,9 @@
     },
     "api/admin/email.js": {
       "maxDuration": 120
+    },
+    "api/portal/grades.js": {
+      "maxDuration": 120
     }
   },
   "headers": [

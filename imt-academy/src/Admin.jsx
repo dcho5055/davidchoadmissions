@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import GoogleButton from "./GoogleButton.jsx";
 import { duration } from "./duration.js";
+import { LatestTable, TrendChart } from "./Grades.jsx";
 import { Field, Select, Check, Err, Buttons, Empty, Text, Out, Files, Fact, Tag, Section } from "./parts.jsx";
 import { head, primary, secondary, panel, row, Lang, useT, LANG_KEY, savedLang, GOOGLE, ERR, ROLE, REQ, INQ, TABS, useDay, post, useSave } from "./ui.js";
 
@@ -40,6 +41,7 @@ function StudentForm({ d, student, seed, reload, onClose }) {
     parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true,
     packageHours: s.packageHours || "", packageStart: s.packageStart || "",
     grantParent: !student, autoReport: student ? student.autoReport : true,
+    target: s.target || "", gradeAlertParent: student ? student.gradeAlertParent : true, gradeTracking: student ? student.gradeTracking : false,
   });
   const { busy, error, save } = useSave(reload, onClose);
   const registered = student ? studentLogins(d, student.id) : [];
@@ -74,12 +76,16 @@ function StudentForm({ d, student, seed, reload, onClose }) {
           hint={t("단건 결제면 비워 두세요. 20시간을 또 사면 40으로 바꾸세요.", "Leave empty if they pay per lesson. If they buy 20 more, change it to 40.")} />
         <Field label={t("패키지 시작일 (미국 날짜)", "Package start (US date)")} type="date" value={v.packageStart} onChange={set("packageStart")}
           hint={t("이 날짜부터 한 수업 시간을 뺍니다.", "Lessons from this date use package time.")} />
+        <Select label={t("학교 성적 목표 등급", "School grade target")} value={v.target} onChange={set("target")}
+          options={{ "": ["자동 (첫 성적으로 정함)", "Automatic (from first grades)"], A: ["A — B가 하나라도 나오면 알림", "A — alert on any B"], B: ["B — C로 떨어지면 알림", "B — alert on a C"], C: ["C — D로 떨어지면 알림", "C — alert on a D"] }} />
       </div>
       <div className="space-y-2.5">
         {parentAllowed && <p className="text-sm text-slate-600">{t("이 부모님 이메일은 포털 로그인이 허용되어 있습니다.", "This parent email can already sign in to the portal.")}</p>}
         {v.parentEmail && !parentAllowed && <Check label={t("이 부모님 이메일로 포털 로그인 허용", "Let this parent email sign in to the portal")} checked={v.grantParent} onChange={flag("grantParent")} />}
         <Check label={t("수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)", "Email the lesson report to the parents automatically (sent without your review)")} checked={v.autoReport} onChange={flag("autoReport")} />
         {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">{t("부모님 이메일을 넣어야 리포트가 발송됩니다.", "Add a parent email so the report can be sent.")}</p>}
+        <Check label={t("성적 관리 서비스 (켜면 포털에 학교 성적 업로드·추이·알림이 나타납니다)", "Grade tracking service (shows school grade upload, trend and alerts in the portal)")} checked={v.gradeTracking} onChange={flag("gradeTracking")} />
+        {v.gradeTracking && <Check label={t("성적이 목표 아래로 떨어지면 부모님께도 알림 메일 (선생님께는 항상 갑니다)", "Also email the parents when a grade falls below the target (you always get it)")} checked={v.gradeAlertParent} onChange={flag("gradeAlertParent")} />}
         <Check label={t("현재 학생 (끄면 포털에서 이 학생이 보이지 않습니다)", "Current student (turn off to hide this student in the portal)")} checked={v.active} onChange={flag("active")} />
       </div>
       <Err code={error} />
@@ -119,6 +125,39 @@ function Hours({ s, reload }) {
   );
 }
 
+// Latest school grades, trend, and AI summaries of course detail pages the student uploaded.
+function SchoolGrades({ s }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const g = s.grades;
+  if (!g?.latest && !g?.details.length) return null;
+  const lang = t("ko", "en");
+  return (
+    <div className="mt-4 rounded-xl bg-[#f7f6f2] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-700">
+          <b className="text-[#14284b]">{t("학교 성적", "School grades")}</b>
+          <span className="ml-2">{t(`목표 ${s.target || "자동"}`, `Target ${s.target || "auto"}`)}</span>
+          {g.detailWanted.length > 0 && <span className="ml-2 font-semibold text-[#b5351d]">{t(`목표 아래: ${g.detailWanted.join(", ")} — 상세 화면 기다리는 중`, `Below target: ${g.detailWanted.join(", ")} — waiting for the detail page`)}</span>}
+        </p>
+        <button type="button" className={secondary} onClick={() => setOpen(!open)}>{open ? t("접기", "Hide") : t("보기", "Show")}</button>
+      </div>
+      {open && (
+        <div className="mt-4 space-y-5">
+          {g.latest && <LatestTable rows={g.latest.rows} target={s.target} />}
+          {g.series.some((x) => x.points.length > 1) && <TrendChart series={g.series} lang={lang} highlight={s.course} />}
+          {g.details.map((x) => (
+            <div key={x.id} className="rounded-lg bg-white p-3">
+              <p className="text-sm font-semibold text-[#14284b]">{x.course} · {String(x.date).slice(0, 10)}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{x.note}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StudentRow({ d, s, reload, onEdit }) {
   const t = useT();
   const emails = studentLogins(d, s.id).map((l) => l.email);
@@ -128,13 +167,15 @@ function StudentRow({ d, s, reload, onEdit }) {
         <h3 className="min-w-0 break-words text-lg text-[#14284b]" style={head}>{s.name}</h3>
         <button className={secondary} aria-label={`${s.name} ${t("수정", "edit")}`} onClick={onEdit}>{t("수정", "Edit")}</button>
       </div>
-      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.5fr_8rem]">
+      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.5fr_8rem_8rem]">
         <Fact label={t("과목", "Course")}>{s.course}</Fact>
         <Fact label={t("학교·학년", "School and grade")}>{[s.school, s.grade].filter(Boolean).join(", ")}</Fact>
         <Fact label={t("부모님", "Parent")}>{[s.parentName, s.parentEmail, s.parentPhone].filter(Boolean).map((x) => <span key={x} className="block">{x}</span>)}</Fact>
         <Fact label={t("리포트 자동 발송", "Automatic report")}>{s.autoReport ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
+        <Fact label={t("성적 관리 서비스", "Grade tracking")}>{s.gradeTracking ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
       </dl>
       {s.hours && <Hours s={s} reload={reload} />}
+      <SchoolGrades s={s} />
       {s.active && (
         <p className="mt-3 text-sm text-slate-600">
           {emails.length ? (
