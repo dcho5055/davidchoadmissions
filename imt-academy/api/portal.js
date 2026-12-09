@@ -51,7 +51,7 @@ async function studentData(st, role) {
     byIds(T.requests, s.Requests),
   ]);
   return {
-    student: { id: st.id, name: s.Student, school: s.School || "", course: s.Course || "", lang: s["Portal language"] === "English" ? "en" : "ko" },
+    student: { id: st.id, name: s.Student, school: s.School || "", course: s.Course || "", lang: s["Portal language"] === "English" ? "en" : "ko", gradeTracking: Boolean(s["Grade tracking"]) },
     hours: role === "Student" ? null : packageHours(s, sessions), // hidden lessons still use package time
     sessions: sessions
       .filter((r) => r.fields["Show in portal"])

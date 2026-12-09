@@ -41,7 +41,7 @@ function StudentForm({ d, student, seed, reload, onClose }) {
     parentPhone: s.parentPhone || "", studentEmail: s.studentEmail || "", keyword: s.keyword || "", lang: s.lang || "Korean", active: student ? student.active : true,
     packageHours: s.packageHours || "", packageStart: s.packageStart || "",
     grantParent: !student, autoReport: student ? student.autoReport : true,
-    target: s.target || "", gradeAlertParent: student ? student.gradeAlertParent : true,
+    target: s.target || "", gradeAlertParent: student ? student.gradeAlertParent : true, gradeTracking: student ? student.gradeTracking : false,
   });
   const { busy, error, save } = useSave(reload, onClose);
   const registered = student ? studentLogins(d, student.id) : [];
@@ -84,7 +84,8 @@ function StudentForm({ d, student, seed, reload, onClose }) {
         {v.parentEmail && !parentAllowed && <Check label={t("이 부모님 이메일로 포털 로그인 허용", "Let this parent email sign in to the portal")} checked={v.grantParent} onChange={flag("grantParent")} />}
         <Check label={t("수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)", "Email the lesson report to the parents automatically (sent without your review)")} checked={v.autoReport} onChange={flag("autoReport")} />
         {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">{t("부모님 이메일을 넣어야 리포트가 발송됩니다.", "Add a parent email so the report can be sent.")}</p>}
-        <Check label={t("성적이 목표 아래로 떨어지면 부모님께도 알림 메일 (선생님께는 항상 갑니다)", "Also email the parents when a grade falls below the target (you always get it)")} checked={v.gradeAlertParent} onChange={flag("gradeAlertParent")} />
+        <Check label={t("성적 관리 서비스 (켜면 포털에 학교 성적 업로드·추이·알림이 나타납니다)", "Grade tracking service (shows school grade upload, trend and alerts in the portal)")} checked={v.gradeTracking} onChange={flag("gradeTracking")} />
+        {v.gradeTracking && <Check label={t("성적이 목표 아래로 떨어지면 부모님께도 알림 메일 (선생님께는 항상 갑니다)", "Also email the parents when a grade falls below the target (you always get it)")} checked={v.gradeAlertParent} onChange={flag("gradeAlertParent")} />}
         <Check label={t("현재 학생 (끄면 포털에서 이 학생이 보이지 않습니다)", "Current student (turn off to hide this student in the portal)")} checked={v.active} onChange={flag("active")} />
       </div>
       <Err code={error} />
@@ -166,11 +167,12 @@ function StudentRow({ d, s, reload, onEdit }) {
         <h3 className="min-w-0 break-words text-lg text-[#14284b]" style={head}>{s.name}</h3>
         <button className={secondary} aria-label={`${s.name} ${t("수정", "edit")}`} onClick={onEdit}>{t("수정", "Edit")}</button>
       </div>
-      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.5fr_8rem]">
+      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_1.5fr_8rem_8rem]">
         <Fact label={t("과목", "Course")}>{s.course}</Fact>
         <Fact label={t("학교·학년", "School and grade")}>{[s.school, s.grade].filter(Boolean).join(", ")}</Fact>
         <Fact label={t("부모님", "Parent")}>{[s.parentName, s.parentEmail, s.parentPhone].filter(Boolean).map((x) => <span key={x} className="block">{x}</span>)}</Fact>
         <Fact label={t("리포트 자동 발송", "Automatic report")}>{s.autoReport ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
+        <Fact label={t("성적 관리 서비스", "Grade tracking")}>{s.gradeTracking ? t("켜짐", "On") : t("꺼짐", "Off")}</Fact>
       </dl>
       {s.hours && <Hours s={s} reload={reload} />}
       <SchoolGrades s={s} />

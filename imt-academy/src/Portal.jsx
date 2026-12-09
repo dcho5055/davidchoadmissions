@@ -403,7 +403,7 @@ export default function Portal() {
               </section>
             )}
 
-            <Grades key={data.student.id} studentId={data.student.id} lang={L} course={data.student.course} />
+            {data.student.gradeTracking && <Grades key={data.student.id} studentId={data.student.id} lang={L} course={data.student.course} />}
 
             <section className="mt-10 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
               {data.requests.length === 0 && (

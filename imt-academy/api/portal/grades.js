@@ -28,7 +28,8 @@ async function access(request, studentId) {
   if (!login?.fields.Active || !["Parent", "Student"].includes(login.fields.Role)) return null;
   if (!isRec(studentId) || !(login.fields.Students || []).includes(studentId)) return null;
   const student = await airtable(api(STUDENTS, `/${studentId}`));
-  return student.fields.Active ? { login, student } : null;
+  // Only students subscribed to the grade tracking service (admin page → "Grade tracking").
+  return student.fields.Active && student.fields["Grade tracking"] ? { login, student } : null;
 }
 
 async function reportsOf(student) {

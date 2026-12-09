@@ -71,7 +71,7 @@ async function overview() {
         keyword: f["Calendar keyword"] || "", lang: f["Portal language"] || "Korean", autoReport: Boolean(f["Auto report"]),
         packageHours: f["Package hours"] || "", packageStart: f["Package start"] || "",
         hours: packageHours(f, sessions.filter((x) => x.fields["Student record"]?.includes(id))),
-        target: f["Target grade"] || "", gradeAlertParent: Boolean(f["Grade alert to parent"]),
+        target: f["Target grade"] || "", gradeAlertParent: Boolean(f["Grade alert to parent"]), gradeTracking: Boolean(f["Grade tracking"]),
         grades: gradeSummary(grades.filter((x) => x.fields.Student?.includes(id))),
       }))
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)),
@@ -149,6 +149,7 @@ const actions = {
       "Package start": isDay(b.packageStart) ? b.packageStart : null,
       "Target grade": ["A", "B", "C"].includes(b.target) ? b.target : null,
       "Grade alert to parent": b.gradeAlertParent === true,
+      "Grade tracking": b.gradeTracking === true,
     };
     const rec = b.id ? await update(T.students, b.id, fields) : await create(T.students, fields);
     // The student is saved; report a login problem without making the form look unsaved (a retry would duplicate it).
