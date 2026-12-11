@@ -174,6 +174,7 @@ export default function Intake({ c }) {
           </section>
         ) : (
           <>
+            <a href={`${c.home}#why-i-teach`} className="mb-8 block rounded-2xl bg-white px-5 py-4 text-[#14284b] shadow-sm hover:underline">{c.storyLink}</a>
             <p className={`text-sm font-semibold text-[#b5651d] ${ko ? "tracking-[0.08em]" : "uppercase tracking-[0.2em]"}`}>{c.eyebrow}</p>
             <h1 className="mt-4 text-4xl text-[#14284b]" style={serif}>{c.title}</h1>
             <p className="mt-5 text-lg leading-8 text-slate-600">{c.intro}</p>

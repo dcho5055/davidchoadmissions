@@ -110,6 +110,18 @@ export default function App({ c }) {
           </p>
         </section>
 
+        <section id="why-i-teach" className="scroll-mt-20 mx-auto max-w-4xl px-4 pt-24 sm:px-6">
+          <p className={eyebrow}>{c.origin.eyebrow}</p>
+          <h2 className="mt-3 text-3xl tracking-tight text-[#14284b] sm:text-4xl" style={serif}>{c.origin.lead}</h2>
+          <div className="mt-8 space-y-5 text-lg leading-8 text-slate-700">
+            {c.origin.paras.map((t) => <p key={t}>{t}</p>)}
+          </div>
+          <blockquote className="mt-10 border-l-4 border-[#b5651d] pl-6">
+            <p className="text-2xl text-[#14284b] sm:text-3xl" style={serif}>“{c.origin.quote}”</p>
+            <p className="mt-2 text-sm text-slate-500">{c.origin.quoteNote}</p>
+          </blockquote>
+        </section>
+
         <section id="courses" className="scroll-mt-20 mx-auto max-w-6xl px-4 py-24 sm:px-6">
           <div className="max-w-2xl">
             <p className={eyebrow}>{c.courses.eyebrow}</p>

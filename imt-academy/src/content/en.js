@@ -82,6 +82,17 @@ export const en = {
       { n: "4", title: "1:1 online lessons", text: "Live lessons with me — not a different tutor each week — plus regular progress updates for parents." },
     ],
   },
+  origin: {
+    eyebrow: "Why I teach",
+    lead: "Today’s report card isn’t everything your child can do.",
+    paras: [
+      "More than 20 years ago, a 7th grader in Algebra 1 told me through tears: “I just can’t do math. I’ve had a tutor for six months and nothing changed.” His parents were frustrated too.",
+      "Math builds a foundation, then rises all at once. He stayed with it, and a few months later he was at the top of his class — and he stayed there. His parents went from “he just isn’t good at this” to “he always had a head for math.”",
+      "He studied accounting and is now a chief accountant at a large company. We still keep in touch. Because of him, I started tutoring, became a teacher, and later ran my own learning center. Nothing compares to watching a student change, and after 30 years I still teach for that moment.",
+    ],
+    quote: "I’ll just do it.",
+    quoteNote: "What he’d say, years later, whenever something got hard",
+  },
   story: {
     eyebrow: "Student story",
     quote: "This student first came to me because math was the weak spot. After two years of steady work: straight A's in high school, and admission to Northeastern University — with a plan for medical school.",
@@ -117,7 +128,7 @@ export const en = {
     ],
   },
   final: {
-    title: "Find the gap before it gets bigger.",
+    title: "Today’s report card isn’t everything your child can do.",
     text: "Start with a short form and your student's recent tests and notes. Within 1–2 days you'll get what I found and a personal plan, and lessons start right away. I teach a limited number of students each semester.",
     emailLabel: "Email",
   },
