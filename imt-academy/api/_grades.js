@@ -1,8 +1,6 @@
 // School-grade tracking: pure helpers shared by /api/portal/grades and /api/admin. No I/O here, so it can be tested.
 
 export const GRADES_TABLE = "tblhGDCyFvmD9HqlJ"; // Airtable "Grade reports"
-export const LETTERS = ["A", "B", "C", "D", "F"];
-const POINTS = { A: 4, B: 3, C: 2, D: 1, F: 0 };
 
 // "B+" → "B". Unknown → "".
 export function base(letter) {
@@ -23,21 +21,27 @@ export function letterFromPercent(p) {
 // The letter that counts for a row: the school's own letter if shown, else from the percent.
 export const letterOf = (row) => base(row.letter) || letterFromPercent(row.percent);
 
-// True when `letter` is lower than `target` (e.g. B below A).
-export const below = (letter, target) => Boolean(letter && target) && LETTERS.indexOf(letter) > LETTERS.indexOf(target);
+// Finer letter order for comparing two reports when a percent is missing: A+ highest, F lowest.
+const FINE = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"];
+const fineRank = (r) => {
+  const l = String(r.letter || "").toUpperCase();
+  const i = FINE.indexOf(l);
+  return i >= 0 ? i : FINE.indexOf(letterFromPercent(r.percent));
+};
 
-// Unweighted GPA of rows that have a letter, or null.
-export function gpa(rows) {
-  const ls = rows.map(letterOf).filter(Boolean);
-  return ls.length ? ls.reduce((s, l) => s + POINTS[l], 0) / ls.length : null;
+// Percent change from the previous row (rounded to 0.1), or null when either side has no percent.
+export function change(row, prev) {
+  if (!prev || row.percent == null || prev.percent == null) return null;
+  return Math.round((row.percent - prev.percent) * 10) / 10;
 }
 
-// Target set from a student's grades when David hasn't chosen one: all A → A, GPA ≥ 3.0 → B, otherwise C.
-export function autoTarget(rows) {
-  const ls = rows.map(letterOf).filter(Boolean);
-  if (!ls.length) return "";
-  if (ls.every((l) => l === "A")) return "A";
-  return gpa(rows) >= 3 ? "B" : "C";
+// True when this course went down since last time: by percent when both have one, otherwise by letter.
+export function dropped(row, prev) {
+  if (!prev) return false;
+  const c = change(row, prev);
+  if (c != null) return c < 0;
+  const a = fineRank(row), b = fineRank(prev);
+  return a >= 0 && b >= 0 && a > b;
 }
 
 // Clean rows sent by the browser or read by AI: [{course, percent, letter}].
@@ -68,20 +72,30 @@ export function parseRows(text) {
 export const courseKey = (s) =>
   String(s).toLowerCase().replace(/\bii\b/g, "2").replace(/\biii\b/g, "3").replace(/\bhonors?\b|\bhon\b|\(h\)/g, "h").replace(/[^a-z0-9]+/g, "");
 
-// Courses below target now. `previous` is the last confirmed rows, used to show the change.
-export function findAlerts(rows, target, previous = []) {
+// Courses that went down since the last confirmed report (`previous`). No previous report → no alerts.
+export function findAlerts(rows, previous = []) {
   const prev = new Map(previous.map((r) => [courseKey(r.course), r]));
   return rows
-    .filter((r) => below(letterOf(r), target))
-    .map((r) => {
-      const p = prev.get(courseKey(r.course));
-      return { course: r.course, now: show(r), before: p ? show(p) : "", letter: letterOf(r) };
-    });
+    .map((r) => ({ r, p: prev.get(courseKey(r.course)) }))
+    .filter(({ r, p }) => dropped(r, p))
+    .map(({ r, p }) => ({ course: r.course, now: show(r), before: show(p), change: change(r, p) }));
 }
 
+// Latest rows with the change from the report before, for the tables: [{course, percent, letter, change, down}].
+export function withChange(rows, previous = []) {
+  const prev = new Map(previous.map((r) => [courseKey(r.course), r]));
+  return rows.map((r) => {
+    const p = prev.get(courseKey(r.course));
+    return { ...r, change: change(r, p), down: dropped(r, p) };
+  });
+}
+
+// Percent first, letter after: "86.4% (B)".
 export function show(r) {
+  if (!r) return "";
   const l = r.letter || letterFromPercent(r.percent);
-  return [l, r.percent != null ? `${r.percent}%` : ""].filter(Boolean).join(" ");
+  if (r.percent == null) return l;
+  return l ? `${r.percent}% (${l})` : `${r.percent}%`;
 }
 
 // Series for the trend chart: one line per course, oldest first. reports: [{date, rows}].
@@ -101,12 +115,13 @@ export function trend(reports) {
 }
 
 // Emails for the alert (data and what happens next; the tutoring suggestion is David's phone call, not this email).
-export function alertEmails(name, alerts, target) {
-  const lineKo = (a) => `- ${a.course}: ${a.now}${a.before ? ` (지난번 ${a.before})` : ""}`;
-  const lineEn = (a) => `- ${a.course}: ${a.now}${a.before ? ` (last time ${a.before})` : ""}`;
+export function alertEmails(name, alerts) {
+  const diff = (a) => (a.change != null ? `, ${a.change}%p` : "");
+  const lineKo = (a) => `- ${a.course}: 지난번 ${a.before} → 지금 ${a.now}${diff(a)}`;
+  const lineEn = (a) => `- ${a.course}: ${a.before} last time → ${a.now} now${a.change != null ? `, ${a.change} points` : ""}`;
   const ko = `안녕하세요, IMT Academy David Cho입니다.
 
-${name} 학생이 방금 올린 학교 성적에서 목표(${target}) 아래로 내려간 과목이 있어 알려 드립니다.
+${name} 학생이 방금 올린 학교 성적에서 지난번보다 점수가 떨어진 과목이 있어 알려 드립니다.
 
 ${alerts.map(lineKo).join("\n")}
 
@@ -118,7 +133,7 @@ David Cho
 IMT Academy`;
   const en = `Hello, this is David Cho from IMT Academy.
 
-${name}'s latest school grades show a course below the target (${target}):
+${name}'s latest school grades show a course that went down since last time:
 
 ${alerts.map(lineEn).join("\n")}
 
@@ -145,8 +160,9 @@ export function summary(records) {
     ? (records.find((r) => r.id === last.id)?.fields["Detail requested"] || "").split("\n").filter(Boolean)
       .filter((c) => !details.some((d) => d.fields.Course === c && String(d.fields.Submitted || d.createdTime) >= String(last.date)))
     : [];
+  const before = overviews[overviews.length - 2];
   return {
-    latest: last ? { date: last.date, rows: last.rows } : null,
+    latest: last ? { date: last.date, rows: withChange(last.rows, before ? before.rows : []) } : null,
     series: trend(overviews),
     detailWanted: wanted,
     details: details
