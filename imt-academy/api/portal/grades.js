@@ -5,7 +5,7 @@ import { GRADES_TABLE, alertEmails, cleanRows, findAlerts, parseRows, summary } 
 
 // School grades in the portal (imtacademy.net/portal/). A student or parent uploads screenshots of the school's grade
 // page (e.g. Schoology); Claude reads the courses and grades; the student checks the numbers and confirms. When a course's
-// percent went down since the last confirmed upload, the record is flagged and the Airtable automation "Grade alert → email" emails
+// percent dropped 1 point or more since the last confirmed upload, the record is flagged and the Airtable automation "Grade alert → email" emails
 // David (and the parent if "Grade alert to parent" is ticked). The student is then asked for that course's detail page.
 // Env: ANTHROPIC_API_KEY, ANTHROPIC_MODEL (optional).
 
@@ -171,7 +171,7 @@ const actions = {
     const previous = (await reportsOf(student))
       .filter((r) => r.id !== rec.id && r.fields.Status === "Confirmed" && r.fields.Kind !== "Course detail")
       .sort((a, c) => String(c.fields.Submitted || c.createdTime).localeCompare(String(a.fields.Submitted || a.createdTime)))[0];
-    // Alert when any course went down (by percent) since the last confirmed report.
+    // Alert when any course dropped 1 point or more (by percent) since the last confirmed report.
     const alerts = findAlerts(rows, previous ? parseRows(previous.fields.Grades) : []);
     const name = s.Student || "";
     const mails = alerts.length ? alertEmails(name, alerts) : null;

@@ -35,11 +35,14 @@ export function change(row, prev) {
   return Math.round((row.percent - prev.percent) * 10) / 10;
 }
 
-// True when this course went down since last time: by percent when both have one, otherwise by letter.
+// Alert threshold: a drop of this many percentage points or more since the last upload.
+export const DROP_POINTS = 1;
+
+// True when this course went down since last time: by DROP_POINTS or more when both have a percent, otherwise by letter.
 export function dropped(row, prev) {
   if (!prev) return false;
   const c = change(row, prev);
-  if (c != null) return c < 0;
+  if (c != null) return c <= -DROP_POINTS;
   const a = fineRank(row), b = fineRank(prev);
   return a >= 0 && b >= 0 && a > b;
 }
@@ -121,7 +124,7 @@ export function alertEmails(name, alerts) {
   const lineEn = (a) => `- ${a.course}: ${a.before} last time → ${a.now} now${a.change != null ? `, ${a.change} points` : ""}`;
   const ko = `안녕하세요, IMT Academy David Cho입니다.
 
-${name} 학생이 방금 올린 학교 성적에서 지난번보다 점수가 떨어진 과목이 있어 알려 드립니다.
+${name} 학생이 방금 올린 학교 성적에서 지난번보다 점수가 1%p 이상 떨어진 과목이 있어 알려 드립니다.
 
 ${alerts.map(lineKo).join("\n")}
 
@@ -133,7 +136,7 @@ David Cho
 IMT Academy`;
   const en = `Hello, this is David Cho from IMT Academy.
 
-${name}'s latest school grades show a course that went down since last time:
+${name}'s latest school grades show a course that dropped 1 point or more since last time:
 
 ${alerts.map(lineEn).join("\n")}
 

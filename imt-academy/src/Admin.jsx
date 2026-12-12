@@ -83,7 +83,7 @@ function StudentForm({ d, student, seed, reload, onClose }) {
         <Check label={t("수업 후 부모님께 리포트 자동 발송 (검토 없이 바로 나갑니다)", "Email the lesson report to the parents automatically (sent without your review)")} checked={v.autoReport} onChange={flag("autoReport")} />
         {v.autoReport && !v.parentEmail && <p className="pl-6.5 text-sm text-[#b5651d]">{t("부모님 이메일을 넣어야 리포트가 발송됩니다.", "Add a parent email so the report can be sent.")}</p>}
         <Check label={t("성적 관리 서비스 (켜면 포털에 학교 성적 업로드·추이·알림이 나타납니다)", "Grade tracking service (shows school grade upload, trend and alerts in the portal)")} checked={v.gradeTracking} onChange={flag("gradeTracking")} />
-        {v.gradeTracking && <Check label={t("지난번보다 점수(%)가 떨어진 과목이 있으면 부모님께도 알림 메일 (선생님께는 항상 갑니다)", "Also email the parents when any class score (%) goes down since last time (you always get it)")} checked={v.gradeAlertParent} onChange={flag("gradeAlertParent")} />}
+        {v.gradeTracking && <Check label={t("지난번보다 점수가 1%p 이상 떨어진 과목이 있으면 부모님께도 알림 메일 (선생님께는 항상 갑니다)", "Also email the parents when any class score drops 1 point or more since last time (you always get it)")} checked={v.gradeAlertParent} onChange={flag("gradeAlertParent")} />}
         <Check label={t("현재 학생 (끄면 포털에서 이 학생이 보이지 않습니다)", "Current student (turn off to hide this student in the portal)")} checked={v.active} onChange={flag("active")} />
       </div>
       <Err code={error} />
@@ -135,7 +135,7 @@ function SchoolGrades({ s }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-700">
           <b className="text-[#14284b]">{t("학교 성적", "School grades")}</b>
-          <span className="ml-2">{t("지난번보다 떨어지면 알림", "Alert on any drop")}</span>
+          <span className="ml-2">{t("지난번보다 1%p 이상 떨어지면 알림", "Alert on a drop of 1 point or more")}</span>
           {g.detailWanted.length > 0 && <span className="ml-2 font-semibold text-[#b5351d]">{t(`떨어진 과목: ${g.detailWanted.join(", ")} — 상세 화면 기다리는 중`, `Went down: ${g.detailWanted.join(", ")} — waiting for the detail page`)}</span>}
         </p>
         <button type="button" className={secondary} onClick={() => setOpen(!open)}>{open ? t("접기", "Hide") : t("보기", "Show")}</button>
