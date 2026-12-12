@@ -54,6 +54,7 @@ export const en = {
   why: {
     eyebrow: "Why families choose IMT",
     title: "Not just another tutor. A licensed teacher who knows school math, the SAT, and students.",
+    tagline: "No two lessons are the same. I prepare for each student.",
     imgAlt: "David Cho holding lesson notes",
     items: [
       { title: "Taught to your student's own teacher", text: "The same Algebra course can look very different from one teacher to the next. As a former U.S. public school math teacher, I first learn what your student's teacher covers and whether their tests are harder or easier than the notes — then prepare your student for exactly that." },
