@@ -53,7 +53,8 @@ export const en = {
   },
   why: {
     eyebrow: "Why families choose IMT",
-    title: "Not just another tutor. A licensed teacher who knows school math, the SAT, and students.",
+    title: "Lessons that start from your child’s class notes.",
+    lead: "One hour with me makes the five hours of class each week count. And because many tests go deeper than the notes, I prepare students for that too — that’s what turns into grades.",
     tagline: "No two lessons are the same. I prepare for each student.",
     imgAlt: "David Cho holding lesson notes",
     items: [

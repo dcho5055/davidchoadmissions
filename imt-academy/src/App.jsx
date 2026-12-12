@@ -164,6 +164,7 @@ export default function App({ c }) {
             <div>
               <p className={eyebrow}>{c.why.eyebrow}</p>
               <h2 className="mt-4 text-4xl leading-tight tracking-tight text-[#14284b]" style={serif}>{c.why.title}</h2>
+              <p className="mt-4 text-lg leading-8 text-slate-600">{c.why.lead}</p>
               <p className="mt-4 text-xl font-semibold text-[#b5651d]">{c.why.tagline}</p>
               <div className="mt-10 grid gap-8 sm:grid-cols-2">
                 {c.why.items.map((r) => (
