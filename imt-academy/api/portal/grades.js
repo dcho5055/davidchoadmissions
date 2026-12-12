@@ -1,15 +1,18 @@
 /* global process, Buffer */
 import { BASE_ID, airtable, json } from "../_airtable.js";
 import { getLogin, readSession } from "../_session.js";
-import { GRADES_TABLE, alertEmails, autoTarget, cleanRows, findAlerts, parseRows, summary } from "../_grades.js";
+import { GRADES_TABLE, alertEmails, cleanRows, findAlerts, parseRows, summary } from "../_grades.js";
 
 // School grades in the portal (imtacademy.net/portal/). A student or parent uploads screenshots of the school's grade
-// page (e.g. Schoology); Claude reads the courses and grades; the student checks the numbers and confirms. When a course
-// is below the student's target grade, the record is flagged and the Airtable automation "Grade alert → email" emails
+// page (e.g. Schoology); Claude reads the courses and grades; the student checks the numbers and confirms. When a course's
+// percent dropped 1 point or more since the last confirmed upload, the record is flagged and the Airtable automation "Grade alert → email" emails
 // David (and the parent if "Grade alert to parent" is ticked). The student is then asked for that course's detail page.
 // Env: ANTHROPIC_API_KEY, ANTHROPIC_MODEL (optional).
 
 const STUDENTS = "tbl4YgL5fnWvWInUC";
+// Grade alert emails are paused: drops are still recorded ("Alert courses"), but Alert is not ticked, so the
+// Airtable automation "Grade alert → email David and parent" sends nothing. Set to true to turn emails back on.
+const ALERTS_ON = false;
 const SHOTS_FIELD = "fldX6TonDxpZmsZXf"; // Grade reports → Screenshots
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const MAX_BASE64 = 4_300_000;
@@ -171,33 +174,28 @@ const actions = {
     const previous = (await reportsOf(student))
       .filter((r) => r.id !== rec.id && r.fields.Status === "Confirmed" && r.fields.Kind !== "Course detail")
       .sort((a, c) => String(c.fields.Submitted || c.createdTime).localeCompare(String(a.fields.Submitted || a.createdTime)))[0];
-    let target = s["Target grade"] || "";
-    if (!target) {
-      target = autoTarget(rows);
-      if (target) await airtable(api(STUDENTS, `/${student.id}`), { method: "PATCH", body: JSON.stringify({ fields: { "Target grade": target } }) });
-    }
-    const alerts = findAlerts(rows, target, previous ? parseRows(previous.fields.Grades) : []);
+    // Alert when any course dropped 1 point or more (by percent) since the last confirmed report.
+    const alerts = findAlerts(rows, previous ? parseRows(previous.fields.Grades) : []);
     const name = s.Student || "";
-    const mails = alerts.length ? alertEmails(name, alerts, target) : null;
-    const toParent = Boolean(alerts.length && s["Grade alert to parent"] && s["Parent email"]);
+    const mails = alerts.length ? alertEmails(name, alerts) : null;
+    const toParent = Boolean(ALERTS_ON && alerts.length && s["Grade alert to parent"] && s["Parent email"]);
     await airtable(api(GRADES_TABLE, `/${rec.id}`), {
       method: "PATCH",
       body: JSON.stringify({ fields: {
         Grades: JSON.stringify(rows),
         Status: "Confirmed",
-        Target: target || null,
         "Student name": name,
-        "Alert courses": alerts.map((a) => `${a.course}: ${a.now}${a.before ? ` (before ${a.before})` : ""}`).join("\n") || null,
+        "Alert courses": alerts.map((a) => `${a.course}: ${a.before} → ${a.now}`).join("\n") || null,
         "Detail requested": alerts.map((a) => a.course).join("\n") || null,
         "Alert to parent": toParent,
         "Parent email": toParent ? s["Parent email"] : null,
         "Parent language": s["Portal language"] === "English" ? "English" : "Korean",
         "Alert email (KO)": mails?.ko || null,
         "Alert email (EN)": mails?.en || null,
-        Alert: alerts.length > 0, // set last: the automation starts when this is ticked
+        Alert: ALERTS_ON && alerts.length > 0, // set last: the automation starts when this is ticked
       } }),
     });
-    return json({ target, alerts: alerts.map((a) => a.course) });
+    return json({ alerts: ALERTS_ON ? alerts.map((a) => a.course) : [] });
   },
 };
 
@@ -206,7 +204,7 @@ export async function GET(request) {
   try {
     const a = await access(request, new URL(request.url).searchParams.get("s"));
     if (!a) return json({ error: "forbidden" }, 403);
-    return json({ target: a.student.fields["Target grade"] || "", ...summary(await reportsOf(a.student)) });
+    return json(summary(await reportsOf(a.student)));
   } catch (e) {
     console.error(e);
     return json({ error: "server_error" }, 502);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { prepare, toBase64 } from "./files.js";
 
 // "School grades" in the portal: upload grade-page screenshots → AI reads them → student checks → trend chart.
-// When a course is below the target, the student is asked for that course's detail page.
+// When a course's percent goes down since the last upload, the student is asked for that course's detail page.
 
 const serif = { fontFamily: "'Plus Jakarta Sans', Inter, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif", fontWeight: 700, letterSpacing: "-0.025em" };
 const cell = "w-full rounded-lg border border-black/10 bg-white px-2 py-1.5 text-[15px] outline-none focus:border-[#14284b]";
@@ -15,8 +15,7 @@ const T = {
   ko: {
     title: "학교 성적",
     intro: "학교 성적 화면(Schoology 등)을 휴대폰으로 캡처해 올려 주세요. 모든 과목이 보이는 화면이면 됩니다. AI가 점수를 읽으면 맞는지 확인만 해 주세요.",
-    target: (t) => `목표: 모든 과목 ${t} 이상`,
-    noTarget: "목표 등급은 첫 성적을 올리면 정해집니다.",
+    rule: "점수(%)를 지난번 올린 성적과 비교해, 1%p 이상 떨어진 과목이 있으면 알려 드립니다.",
     pick: "스크린샷 (최대 4장)",
     upload: "올리고 읽기",
     reading: "AI가 성적을 읽는 중… (30초쯤 걸립니다)",
@@ -31,7 +30,7 @@ const T = {
     cancel: "취소",
     unreadable: "성적을 읽지 못했습니다. 과목과 점수가 다 보이게 다시 캡처해 주세요.",
     saved: "저장했습니다.",
-    alerted: (c) => `${c.join(", ")} — 목표보다 낮습니다. 아래에서 이 과목의 상세 화면(퀴즈·테스트·숙제 점수)을 올려 주세요.`,
+    alerted: (c) => `${c.join(", ")} — 지난번보다 점수가 1%p 이상 떨어졌습니다. 아래에서 이 과목의 상세 화면(퀴즈·테스트·숙제 점수)을 올려 주세요.`,
     detailTitle: (c) => `${c} 상세 화면을 올려 주세요`,
     detailText: "이 과목을 누르면 나오는 화면, 즉 퀴즈·테스트·숙제 점수가 다 보이는 화면을 캡처해 주세요. 여러 장도 됩니다.",
     detailSent: "받았습니다. 선생님이 확인하겠습니다.",
@@ -44,8 +43,7 @@ const T = {
   en: {
     title: "School grades",
     intro: "Take a screenshot of your school grade page (Schoology or similar) showing all your classes and upload it. AI reads the grades — you just check them.",
-    target: (t) => `Target: ${t} or better in every class`,
-    noTarget: "Your target grade is set when you upload your first grades.",
+    rule: "Each class score (%) is compared with your last upload. If any class drops 1 point or more, we'll let you know.",
     pick: "Screenshots (up to 4)",
     upload: "Upload and read",
     reading: "Reading your grades… (about 30 seconds)",
@@ -60,7 +58,7 @@ const T = {
     cancel: "Cancel",
     unreadable: "Couldn't read the grades. Please take a screenshot where every class and grade is visible.",
     saved: "Saved.",
-    alerted: (c) => `${c.join(", ")} — below your target. Please upload the detail page for this class below (quiz, test and homework scores).`,
+    alerted: (c) => `${c.join(", ")} — dropped 1 point or more since last time. Please upload the detail page for this class below (quiz, test and homework scores).`,
     detailTitle: (c) => `Upload the ${c} detail page`,
     detailText: "Open this class and screenshot the page with your quiz, test and homework scores. Several screenshots are fine.",
     detailSent: "Got it. Mr. Cho will take a look.",
@@ -142,20 +140,26 @@ export function TrendChart({ series, lang, highlight = "" }) {
   );
 }
 
-export function LatestTable({ rows, target }) {
-  const order = ["A", "B", "C", "D", "F"];
-  const letter = (r) => (r.letter || "").charAt(0) || (r.percent >= 90 ? "A" : r.percent >= 80 ? "B" : r.percent >= 70 ? "C" : r.percent >= 60 ? "D" : r.percent != null ? "F" : "");
+// Percent first, then letter, then the change since the last upload (red when it went down).
+export function LatestTable({ rows }) {
   return (
     <ul className="divide-y divide-black/5">
-      {rows.map((r) => {
-        const low = target && letter(r) && order.indexOf(letter(r)) > order.indexOf(target);
-        return (
-          <li key={r.course} className="flex items-center justify-between py-2 text-[15px]">
-            <span className="text-slate-700">{r.course}</span>
-            <span className={`font-semibold ${low ? "text-[#b5351d]" : "text-[#14284b]"}`}>{[r.letter, r.percent != null ? `${r.percent}%` : ""].filter(Boolean).join(" · ")}</span>
-          </li>
-        );
-      })}
+      {rows.map((r) => (
+        <li key={r.course} className="flex items-center justify-between gap-3 py-2 text-[15px]">
+          <span className="text-slate-700">{r.course}</span>
+          <span className="flex items-baseline gap-2">
+            <span className={`font-semibold ${r.down ? "text-[#b5351d]" : "text-[#14284b]"}`}>
+              {r.percent != null ? `${r.percent}%` : r.letter}
+              {r.percent != null && r.letter ? <span className="ml-1 font-normal text-slate-500">({r.letter})</span> : null}
+            </span>
+            {r.change != null && r.change !== 0 && (
+              <span className={`text-xs font-semibold ${r.change < 0 ? "text-[#b5351d]" : "text-[#2f7d5b]"}`}>
+                {r.change < 0 ? "▼" : "▲"}{Math.abs(r.change)}
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -267,7 +271,7 @@ export default function Grades({ studentId, lang, course }) {
     <section className="mt-10 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
       <h2 className="text-xl text-[#14284b]" style={serif}>{c.title}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-500">{c.intro}</p>
-      <p className="mt-2 text-sm font-semibold text-[#14284b]">{data?.target ? c.target(data.target) : c.noTarget}</p>
+      <p className="mt-2 text-sm font-semibold text-[#14284b]">{c.rule}</p>
 
       {(data?.detailWanted || []).map((name) => (
         <div key={name} className="mt-5"><DetailUpload studentId={studentId} course={name} c={c} onDone={refresh} /></div>
@@ -307,7 +311,7 @@ export default function Grades({ studentId, lang, course }) {
       {data?.latest ? (
         <div className="mt-8 border-t border-black/5 pt-6">
           <h3 className="text-base font-semibold text-[#14284b]">{c.latest(day(data.latest.date, lang))}</h3>
-          <div className="mt-2"><LatestTable rows={data.latest.rows} target={data.target} /></div>
+          <div className="mt-2"><LatestTable rows={data.latest.rows} /></div>
           {data.series.some((s) => s.points.length > 1) && (
             <>
               <h3 className="mt-8 text-base font-semibold text-[#14284b]">{c.trend}</h3>
