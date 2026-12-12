@@ -10,6 +10,9 @@ import { GRADES_TABLE, alertEmails, cleanRows, findAlerts, parseRows, summary } 
 // Env: ANTHROPIC_API_KEY, ANTHROPIC_MODEL (optional).
 
 const STUDENTS = "tbl4YgL5fnWvWInUC";
+// Grade alert emails are paused: drops are still recorded ("Alert courses"), but Alert is not ticked, so the
+// Airtable automation "Grade alert → email David and parent" sends nothing. Set to true to turn emails back on.
+const ALERTS_ON = false;
 const SHOTS_FIELD = "fldX6TonDxpZmsZXf"; // Grade reports → Screenshots
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const MAX_BASE64 = 4_300_000;
@@ -175,7 +178,7 @@ const actions = {
     const alerts = findAlerts(rows, previous ? parseRows(previous.fields.Grades) : []);
     const name = s.Student || "";
     const mails = alerts.length ? alertEmails(name, alerts) : null;
-    const toParent = Boolean(alerts.length && s["Grade alert to parent"] && s["Parent email"]);
+    const toParent = Boolean(ALERTS_ON && alerts.length && s["Grade alert to parent"] && s["Parent email"]);
     await airtable(api(GRADES_TABLE, `/${rec.id}`), {
       method: "PATCH",
       body: JSON.stringify({ fields: {
@@ -189,7 +192,7 @@ const actions = {
         "Parent language": s["Portal language"] === "English" ? "English" : "Korean",
         "Alert email (KO)": mails?.ko || null,
         "Alert email (EN)": mails?.en || null,
-        Alert: alerts.length > 0, // set last: the automation starts when this is ticked
+        Alert: ALERTS_ON && alerts.length > 0, // set last: the automation starts when this is ticked
       } }),
     });
     return json({ alerts: alerts.map((a) => a.course) });
