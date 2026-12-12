@@ -53,7 +53,9 @@ export const en = {
   },
   why: {
     eyebrow: "Why families choose IMT",
-    title: "Not just another tutor. A licensed teacher who knows school math, the SAT, and students.",
+    title: "Lessons that start from your child’s class notes.",
+    lead: "One hour with me makes the five hours of class each week count. And because many tests go deeper than the notes, I prepare students for that too — that’s what turns into grades.",
+    tagline: "No two lessons are the same. I prepare for each student.",
     imgAlt: "David Cho holding lesson notes",
     items: [
       { title: "Taught to your student's own teacher", text: "The same Algebra course can look very different from one teacher to the next. As a former U.S. public school math teacher, I first learn what your student's teacher covers and whether their tests are harder or easier than the notes — then prepare your student for exactly that." },
@@ -81,6 +83,17 @@ export const en = {
       { n: "3", title: "Personal plan", text: "Within 1–2 days you receive what I found, a suggested weekly schedule built around the school calendar and upcoming tests, my policies, and a link to book and pay." },
       { n: "4", title: "1:1 online lessons", text: "Live lessons with me — not a different tutor each week — plus regular progress updates for parents." },
     ],
+  },
+  origin: {
+    eyebrow: "Why I teach",
+    lead: "Today’s report card isn’t everything your child can do.",
+    paras: [
+      "More than 20 years ago, a 7th grader in Algebra 1 told me through tears: “I just can’t do math. I’ve had a tutor for six months and nothing changed.” His parents were frustrated too.",
+      "Math builds a foundation, then rises all at once. He stayed with it, and a few months later he was at the top of his class — and he stayed there. His parents went from “he just isn’t good at this” to “he always had a head for math.”",
+      "He studied accounting and is now a chief accountant at a large company. We still keep in touch. Because of him, I started tutoring, became a teacher, and later ran my own learning center. Nothing compares to watching a student change, and after 30 years I still teach for that moment.",
+    ],
+    quote: "I’ll just do it.",
+    quoteNote: "What he’d say, years later, whenever something got hard",
   },
   story: {
     eyebrow: "Student story",
@@ -117,7 +130,7 @@ export const en = {
     ],
   },
   final: {
-    title: "Find the gap before it gets bigger.",
+    title: "Today’s report card isn’t everything your child can do.",
     text: "Start with a short form and your student's recent tests and notes. Within 1–2 days you'll get what I found and a personal plan, and lessons start right away. I teach a limited number of students each semester.",
     emailLabel: "Email",
   },
