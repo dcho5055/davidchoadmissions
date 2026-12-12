@@ -195,7 +195,7 @@ const actions = {
         Alert: ALERTS_ON && alerts.length > 0, // set last: the automation starts when this is ticked
       } }),
     });
-    return json({ alerts: alerts.map((a) => a.course) });
+    return json({ alerts: ALERTS_ON ? alerts.map((a) => a.course) : [] });
   },
 };
 
