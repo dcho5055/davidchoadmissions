@@ -9,6 +9,7 @@ export const en = {
   switchLabel: "한국어",
   switchHref: "/ko/",
   cta: "Request Tutoring",
+  textCta: "Text (310) 738-9925",
   hoursLabel: "Lessons",
   hours: "Every evening · East Coast from 7 PM · West Coast from 4 PM",
   hero: {

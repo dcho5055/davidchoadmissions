@@ -3,6 +3,7 @@ import ChatWidget from "./ChatWidget.jsx";
 
 // Single place to change how families reach IMT Academy.
 const CONTACT_EMAIL = "dcho5055@gmail.com";
+const SMS_NUMBER = "+13107389925";
 const KAKAO_URL = "https://pf.kakao.com/_xkcnmX/chat";
 
 function contactUrl(c) {
@@ -18,7 +19,16 @@ function KakaoButton({ className = "", children = "카카오톡 상담" }) {
   );
 }
 
+function TextButton({ children, className = "" }) {
+  return (
+    <a href={`sms:${SMS_NUMBER}`} className={`items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 border-[#14284b] bg-white px-6 py-3.5 text-base font-semibold text-[#14284b] transition hover:bg-[#eef2f8] ${className}`}>
+      <Icon name="message" /> {children}
+    </a>
+  );
+}
+
 const paths = {
+  message: "M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z",
   arrow: "M5 12h14M13 5l7 7-7 7",
   check: "M20 6 9 17l-5-5",
   plus: "M12 5v14M5 12h14",
@@ -83,10 +93,13 @@ export default function App({ c }) {
             <h1 className={`mt-5 leading-[1.18] text-[#14284b] ${ko ? "text-[2.1rem] sm:text-[2.6rem] lg:text-[2.75rem]" : "text-[2.5rem] sm:text-5xl lg:text-[3rem]"}`} style={serif}>
               {c.hero.title[0]}<br />{c.hero.title[1]}
             </h1>
+            {/* On phones the buttons below sit under the fold, so texting comes right after the headline. */}
+            <TextButton className="mt-6 flex sm:hidden">{c.textCta}</TextButton>
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">{c.hero.intro}</p>
             {c.hero.note && <p className="mt-3 max-w-xl text-base leading-7 text-slate-500">{c.hero.note}</p>}
-            <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
               {c.kakao ? <><KakaoButton /><Cta href={href}>{c.cta}</Cta></> : <Cta href={href}>{c.cta}</Cta>}
+              <TextButton className="hidden sm:inline-flex">{c.textCta}</TextButton>
             </div>
             <p className="mt-5 text-sm font-medium text-slate-500">{c.hoursLabel}: {c.hours}</p>
           </div>
