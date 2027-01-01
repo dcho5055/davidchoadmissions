@@ -17,5 +17,5 @@ https://cal.com/imtacademy/ap-sat-90
 - List the monthly plan first, then single lessons. The monthly price is the same whether the month has 4 or 5 weekly lessons.
 - Do not offer hour packages to new families. Families who already bought a 20-hour package keep using it.
 - The monthly plan is paid once a month by Zelle to 310-738-9925 (Jun B. Cho); then book each lesson with David.
-- Monthly plan absences: with at least 24 hours' notice, the lesson is made up within the same month (no refund). With less notice, the lesson counts as used.
+- Monthly plan absences: with at least 24 hours' notice, the lesson is made up within the same month, or as an extra lesson before the student's next test (no refund). With less notice, the lesson counts as used.
 - Use the rate that matches the student's course; include only the relevant block when writing to the parent.`;
